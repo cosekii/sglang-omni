@@ -41,8 +41,7 @@ RealtimeDecodeTimingJson(const RealtimeDecodeTiming &timing) {
           {"end_sample", timing.end_sample},
           {"submitted_at_ms", timing.submitted_at_ms},
           {"started_at_ms", timing.started_at_ms},
-          {"finished_at_ms", timing.finished_at_ms},
-          {"succeeded", timing.succeeded}};
+          {"finished_at_ms", timing.finished_at_ms}};
 }
 
 inline int64_t NowRealtimeMilliseconds() {
