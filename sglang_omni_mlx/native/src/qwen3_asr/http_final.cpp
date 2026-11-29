@@ -75,13 +75,8 @@ PrepareHTTPFinalDecode(const Qwen3ASRTranscriber &transcriber,
     return BatchableTranscription{&transcriber, std::move(samples),
                                   std::move(options), std::move(timing)};
   } else {
-    return [&transcriber, samples = std::move(samples),
-            options = std::move(options),
-            timing](const std::atomic<bool> &cancel) {
-      return RunRealtimeDecodeTiming(timing, [&] {
-        return transcriber.Transcribe(samples, options, cancel);
-      });
-    };
+    return BatchableTranscription{&transcriber, std::move(samples),
+                                  std::move(options), std::move(timing)};
   }
 }
 
