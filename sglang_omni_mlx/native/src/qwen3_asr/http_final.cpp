@@ -73,7 +73,7 @@ PrepareHTTPFinalDecode(const Qwen3ASRTranscriber &transcriber,
     };
   } else if (transcriber.CanBatch(samples.size(), options)) {
     return BatchableTranscription{&transcriber, std::move(samples),
-                                  std::move(options), std::move(timing)};
+                                  std::move(options), nullptr};
   } else {
     return [&transcriber, samples = std::move(samples),
             options = std::move(options),
