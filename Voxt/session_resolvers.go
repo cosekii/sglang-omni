@@ -89,8 +89,7 @@ func sessionResolvers(lm local.Services) (session.Resolver, session.ASRResolver,
 		}
 		if result.LLM == nil {
 			result.LLM, result.LLMInfo = next()
-		}
-		if result.LLM != nil {
+		} else {
 			result.Fallback, result.FallbackInfo = next()
 			result.NextFallback = next
 		}

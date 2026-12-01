@@ -131,6 +131,8 @@
   "Moonshot (Kimi)": "Kimi（月之暗面）",
   "More": "更多",
   "More actions": "更多操作",
+  "Move %s down": "下移 %s",
+  "Move %s up": "上移 %s",
   "Move here": "移到这里",
   "No language model is set up.": "没有设置语言模型。",
   "No language model is set up. Set one up to rewrite.": "还没设置语言模型，设置一个才能改写。",
