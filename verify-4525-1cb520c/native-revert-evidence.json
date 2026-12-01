@@ -1,0 +1,9 @@
+{
+  "head": "1cb520cff345f06393c45ecc51ac6e44cf433bf3",
+  "revert": "removed only the TranscribeBatch EmitOfflineFinalTiming call from the current head",
+  "source": "/Users/shuohuang/voxt-dev-setup/3043/uiux/shots/verify-4525/logs-1cb520c/moss_transcriber-pre-batch-fix.cpp",
+  "test_exit": 1,
+  "expected_failure": "check failed: one offline timing event per batch row",
+  "result": "pass",
+  "pr_source_modified": false
+}

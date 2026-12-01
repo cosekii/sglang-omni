@@ -1,0 +1,65 @@
+{
+  "head": "1cb520cff345f06393c45ecc51ac6e44cf433bf3",
+  "max_batch": 2,
+  "request_count": 3,
+  "timing_event_count": 3,
+  "timing": [
+    {
+      "event": "moss_offline_final_timing",
+      "window_id": 0,
+      "audio_sample_count": 39278,
+      "transcribe_started_at_ms": 178621881,
+      "transcribe_at_ms": 178622070,
+      "verify_round_count": 0,
+      "proposed_draft_token_count": 0,
+      "accepted_draft_token_count": 0,
+      "prompt_embeddings_ms": 122.864625,
+      "prefill_ms": 18.05225,
+      "decode_rounds_ms": 48.073917,
+      "chunk_result_ms": 0.039333
+    },
+    {
+      "event": "moss_offline_final_timing",
+      "window_id": 0,
+      "audio_sample_count": 39278,
+      "transcribe_started_at_ms": 178622070,
+      "transcribe_at_ms": 178622438,
+      "verify_round_count": 0,
+      "proposed_draft_token_count": 0,
+      "accepted_draft_token_count": 0,
+      "prompt_embeddings_ms": 106.039375,
+      "prefill_ms": 16.490709,
+      "decode_rounds_ms": 124.167625,
+      "chunk_result_ms": 0.018291
+    },
+    {
+      "event": "moss_offline_final_timing",
+      "window_id": 0,
+      "audio_sample_count": 39278,
+      "transcribe_started_at_ms": 178622193,
+      "transcribe_at_ms": 178622438,
+      "verify_round_count": 0,
+      "proposed_draft_token_count": 0,
+      "accepted_draft_token_count": 0,
+      "prompt_embeddings_ms": 103.845666,
+      "prefill_ms": 16.618459,
+      "decode_rounds_ms": 124.235541,
+      "chunk_result_ms": 0.005375
+    }
+  ],
+  "responses": [
+    {
+      "request": "1",
+      "has_transcript": true
+    },
+    {
+      "request": "2",
+      "has_transcript": true
+    },
+    {
+      "request": "3",
+      "has_transcript": true
+    }
+  ],
+  "result": "pass"
+}

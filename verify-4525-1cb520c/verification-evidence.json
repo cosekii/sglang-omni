@@ -1,0 +1,99 @@
+{
+  "pr": 4525,
+  "head": "1cb520cff345f06393c45ecc51ac6e44cf433bf3",
+  "result": "pass",
+  "must": 0,
+  "should": 0,
+  "environment": {
+    "os": "macOS 27.2.1",
+    "arch": "arm64",
+    "models": "cached",
+    "synthetic_audio": true,
+    "isolated_app_homes": true,
+    "model_download": false
+  },
+  "build": {
+    "native_runtime": true,
+    "helper": true,
+    "signed_voxt": true,
+    "strict_codesign": true,
+    "diff_check": true
+  },
+  "native": {
+    "tests": [
+      "moss_preview_timing_test",
+      "moss_offline_final_timing_test",
+      "moss_realtime_test"
+    ],
+    "consecutive_repetitions": 20,
+    "surrounding": [
+      "audio_chunk_test",
+      "tokenizer_preference_test"
+    ],
+    "result": "pass"
+  },
+  "targeted_revert": {
+    "head": "1cb520cff345f06393c45ecc51ac6e44cf433bf3",
+    "revert": "removed only the TranscribeBatch EmitOfflineFinalTiming call from the current head",
+    "source": "/Users/shuohuang/voxt-dev-setup/3043/uiux/shots/verify-4525/logs-1cb520c/moss_transcriber-pre-batch-fix.cpp",
+    "test_exit": 1,
+    "expected_failure": "check failed: one offline timing event per batch row",
+    "result": "pass",
+    "pr_source_modified": false
+  },
+  "real_offline": {
+    "plain_runs": 2,
+    "dflash_runs": 1,
+    "one_complete_content_free_event_per_request": true,
+    "outputs_match": true,
+    "result": "pass"
+  },
+  "real_batch": {
+    "max_batch": 2,
+    "independent_runs": 2,
+    "requests_per_run": 3,
+    "events_per_run": 3,
+    "all_responses_have_transcripts": true,
+    "paired_rows_completed_together": true,
+    "all_response_hashes_match": true,
+    "result": "pass"
+  },
+  "realtime": {
+    "plain_and_dflash": true,
+    "one_preview_and_one_final_per_arm": true,
+    "complete_content_free_stage_fields": true,
+    "outputs_match": true,
+    "result": "pass"
+  },
+  "ui": {
+    "release_meetings": "pass",
+    "pr_meetings": "pass",
+    "pr_restart_and_meetings": "pass",
+    "screenshots_read_back": true,
+    "test_instances_cleaned": true,
+    "release_restored": true
+  },
+  "code_review": {
+    "full_pr_diff_and_merge_resolution_reviewed": true,
+    "must": 0,
+    "should": 0
+  },
+  "github": {
+    "state": "OPEN",
+    "mergeable": "MERGEABLE",
+    "merge_state": "BLOCKED",
+    "applicable_checks": "pass",
+    "path_skipped_checks": [
+      "cpu-ci-gate",
+      "xpu-ci-gate",
+      "intel-cpu-ci (unit_test/cpu)",
+      "xpu-ci (device_layer)"
+    ]
+  },
+  "not_covered": [
+    "recordings over 1200 seconds and multi-chunk offline Finals",
+    "benchmark or instrumented-versus-uninstrumented overhead comparison",
+    "real microphones, audio devices, permissions, and global shortcuts",
+    "production-model transcription or diarization quality"
+  ]
+}

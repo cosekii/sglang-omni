@@ -1,0 +1,13 @@
+[0/2] Re-checking globbed directories...
+[1/9] Building CXX object CMakeFiles/moss_preview_timing_test.dir/tests/moss_preview_timing_test.cpp.o
+[2/9] Building CXX object CMakeFiles/moss_preview_timing_test.dir/src/moss/moss_realtime.cpp.o
+[3/9] Linking CXX executable moss_preview_timing_test
+[4/9] Building CXX object CMakeFiles/moss_offline_final_timing_test.dir/tests/moss_offline_final_timing_test.cpp.o
+[5/9] Building CXX object CMakeFiles/moss_offline_final_timing_test.dir/src/moss/moss_transcriber.cpp.o
+/private/var/folders/f0/y3512xfn3vn334b7kcc6_hzw0000gn/T/opencode/voxt-verify-4525/sglang_omni_mlx/native/src/moss/moss_transcriber.cpp:641:32: warning: missing field 'transcribe_started' initializer [-Wmissing-field-initializers]
+  641 |       Row row{i, {}, 0.0, 0, {}};
+      |                                ^
+1 warning generated.
+[6/9] Linking CXX executable moss_offline_final_timing_test
+[7/9] Building CXX object CMakeFiles/moss_realtime_test.dir/tests/moss_realtime_test.cpp.o
+[8/9] Linking CXX executable moss_realtime_test
