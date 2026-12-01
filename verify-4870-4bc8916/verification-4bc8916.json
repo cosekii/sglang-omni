@@ -1,0 +1,78 @@
+{
+  "pr": 4870,
+  "head": "4bc89164c3d30f321f7ca0bbde65dc767e2abdf7",
+  "result": "pass",
+  "scope": "Rewrite failed typed-follow-up draft restoration and surrounding composer behavior",
+  "must": 0,
+  "should": 0,
+  "verified_at": "2026-11-30T23:54:10-08:00",
+  "comment": "https://github.com/sgl-project/sglang-omni/pull/4870#issuecomment-7302712279",
+  "environment": {
+    "os": "27.2.1",
+    "architecture": "arm64",
+    "chip": "Apple M5 Max",
+    "source": "detached exact-head worktree",
+    "tracked_source_clean": true,
+    "rewrite_box_go_sha256": "39df0e2ca0da0f63c07d5bef524c4bee7ececdc4a2630333ed47c16ecf6ed521",
+    "chat": "scripted fake chat",
+    "real_user_data_or_model_cache": false
+  },
+  "checks": {
+    "helper_build": "pass",
+    "ad_hoc_signed_voxt_build": "pass",
+    "visible_draft_regression_consecutive_passes": 3,
+    "focused_rewrite_card_test_passes": 23,
+    "failed_draft": "original ideaextra",
+    "hidden_instruction_after_failure": "",
+    "edited_retry_instruction": "changed my mind",
+    "total_requests": 3,
+    "successful_answer": "two",
+    "composer_after_success": "",
+    "inflight_four_line_paste": "pass",
+    "mutation_old_empty_only_condition": "failed as expected with original idea; source hash restored and regression passed again",
+    "mygo_vet": "pass",
+    "key_parity": "pass",
+    "gofmt": "pass",
+    "snapshots": {
+      "result": "pass",
+      "images": 812,
+      "rewrite_images_inspected": true
+    },
+    "full_go": {
+      "result": "pass",
+      "command": "TMPDIR=<short absolute path> CGO_ENABLED=0 go test -p 1 -count=1 -timeout 15m -skip '^TestPageSanitizesTranscriptInBrowser$' ./...",
+      "root_seconds": 457.955,
+      "initial_relative_tmpdir_environment_failures": [
+        "internal/actnow",
+        "internal/helper",
+        "internal/models",
+        "internal/outmute"
+      ],
+      "corrected_absolute_tmpdir_full_rerun": "pass"
+    },
+    "github_effective_checks": "pass",
+    "github_native_runtime_build_protocol": "skipped, not counted as passed"
+  },
+  "native_app_evidence": {
+    "source": "separate same-head update in the existing verification comment",
+    "rows_1_to_6": "pass",
+    "restart_history": "not covered: the uploaded 4bc8916-history-9entries.png shows No rewrites yet, not nine entries; this is an evidence mismatch, not a demonstrated product failure",
+    "second_app_launched_by_supplementary_run": false,
+    "unrelated_voxt_pid_left_untouched": 80564
+  },
+  "not_covered": [
+    "current-head restart/history persistence",
+    "physical keyboard input",
+    "real Speak hotkey",
+    "production speech and model quality",
+    "selection readout from a real foreground app",
+    "TestPageSanitizesTranscriptInBrowser",
+    "GitHub native runtime (build + protocol) job"
+  ],
+  "artifacts": {
+    "evidence-4bc8916.png": "4a5c1fd6a555308082ee5ec1cf6316bc8678dd0fa9fce89169d13141fa44b8c8",
+    "failed-visible-draft.png": "6241fbee0a250b512dafaf0b7703d04876a8777c28a7e2c991d325ec730b6537",
+    "edited-visible-draft.png": "9bb745a701c5de837a7b36aa936b5fb961ee3e1ffdcca0b34fb26b7d166890af",
+    "sent-composer-empty.png": "c7d56bf39a3059aed8cd8b72abfe8dc2c6a91d3558aba0fb2480f6aaa41562ab"
+  }
+}
