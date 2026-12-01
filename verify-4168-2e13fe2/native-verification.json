@@ -1,0 +1,75 @@
+{
+  "head": "2e13fe265f9f02e91d62f279670143677963440c",
+  "result": "pass",
+  "checked_in": {
+    "repetitions": 3,
+    "tests": [
+      "moss_timing_test",
+      "moss_batch_timing_test",
+      "audio_chunk_test",
+      "tokenizer_preference_test",
+      "moss_model_test",
+      "moss_realtime_test"
+    ],
+    "results": [
+      {
+        "moss_timing_test": "pass",
+        "moss_batch_timing_test": "pass",
+        "audio_chunk_test": "pass",
+        "tokenizer_preference_test": "pass",
+        "moss_model_test": "pass",
+        "moss_realtime_test": "pass"
+      },
+      {
+        "moss_timing_test": "pass",
+        "moss_batch_timing_test": "pass",
+        "audio_chunk_test": "pass",
+        "tokenizer_preference_test": "pass",
+        "moss_model_test": "pass",
+        "moss_realtime_test": "pass"
+      },
+      {
+        "moss_timing_test": "pass",
+        "moss_batch_timing_test": "pass",
+        "audio_chunk_test": "pass",
+        "tokenizer_preference_test": "pass",
+        "moss_model_test": "pass",
+        "moss_realtime_test": "pass"
+      }
+    ],
+    "built_tools": [
+      "moss_transcribe",
+      "qwen3_asr_transcribe"
+    ]
+  },
+  "mutations": [
+    {
+      "name": "per_row_first_callback",
+      "exit_code": -6,
+      "expected_failure": "row 0's post work must not leak into row 1's prefill",
+      "test_changed": false
+    },
+    {
+      "name": "decode_includes_post_work",
+      "exit_code": -6,
+      "expected_failure": "the result rebuild must stay out of the decode span",
+      "test_changed": false
+    }
+  ],
+  "restored_control": [
+    "moss_batch_timing_test",
+    "moss_timing_test"
+  ],
+  "source_sha256_before_and_after": "34867321a3393001398aedd0d0dedd43110ce4532d655f2114e9257f9d23e0c9",
+  "worktree_clean": true,
+  "git_diff_check": "pass",
+  "must": 0,
+  "should": 0,
+  "not_covered": [
+    "Current-head real-checkpoint plain/DFlash requests, recognition quality, transcript and speaker-output equivalence",
+    "Requests longer than 1200 seconds, multiple chunks, and cancellation during GPU decoding",
+    "Performance overhead or latency A/B",
+    "Voxt App and Meetings UI, physical microphone, permissions, global shortcuts, and model downloads",
+    "GitHub native Mac CI, which remains behind the draft guard"
+  ]
+}
