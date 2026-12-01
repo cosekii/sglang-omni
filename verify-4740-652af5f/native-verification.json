@@ -1,0 +1,38 @@
+{
+  "head": "652af5fcb7cd8e5202c9d4a71a89b62f02bfc4fa",
+  "result": "pass",
+  "checked_in": {
+    "repetitions": 6,
+    "scenarios_per_repetition": [
+      "TestFirstPreviewGate",
+      "TestShortStopPreemptsPreview",
+      "TestFullWindowSchedulesFinal",
+      "TestFullWindowPreemptsPreview",
+      "TestShortStopDropsCancelledPreviewResult",
+      "TestFullWindowDropsCancelledPreviewResult",
+      "TestTimingLines"
+    ],
+    "gate_samples": 8000,
+    "one_sample_below": 7999,
+    "all_passed": true
+  },
+  "old_gate_revert": {
+    "production_change": "kSampleRate * 1 / 2 -> kSampleRate * 3 / 4",
+    "test_gate_unchanged": true,
+    "exit_code": 1,
+    "output": "moss_realtime_test failed: timed out waiting for the gate preview\n",
+    "expected_failure": "timed out waiting for the gate preview"
+  },
+  "restored_control": "pass",
+  "source_sha256_before_and_after": "6917787cdad2db1062158235978186c8b99fc6f01a70b5cdc2f2b8ea10bbf5d1",
+  "binary_sha256": "f72420d0e4c29ebdd01c02cf59a83befbf417834dac85f763058fa741a8d51df",
+  "worktree_clean": true,
+  "git_diff_check": "pass",
+  "must": 0,
+  "should": 0,
+  "not_covered": [
+    "Independent real-model ABABAB latency benchmark and recognition-quality evaluation",
+    "Production-checkpoint inference and model downloads",
+    "Voxt App UI, physical microphone, permissions, global shortcuts, meetings, and language-model cleanup"
+  ]
+}
