@@ -44,17 +44,21 @@ func TestLivePiecesLeaveTheRestToTheFinalPass(t *testing.T) {
 	if err := a.Write(SourceMic, tonePCMSamples(rateSamples(70*time.Second))); err != nil {
 		t.Fatal(err)
 	}
+	asked := make(chan int, 8)
+	file.onCall = func(n int) { asked <- n }
 	l := m.startLivePieces("m1", ModeRecording, a)
 	if l == nil {
 		t.Fatal("no pieces while recording")
 	}
-	for deadline := time.Now().Add(5 * time.Second); calls(file) < 2; time.Sleep(time.Millisecond) {
-		if time.Now().After(deadline) {
+	for range 2 { // a third piece would need 73 s
+		select {
+		case <-asked:
+		case <-time.After(5 * time.Second):
 			t.Fatalf("%d pieces while recording, want 2", calls(file))
 		}
 	}
-	time.Sleep(50 * time.Millisecond) // a third piece would need 73 s
 	head, after := l.take(SourceMic)
+	file.onCall = nil
 	if len(head) != 2 || after < rateSamples(45*time.Second) {
 		t.Fatalf("%d lines up to sample %d, want 2 up to 45 s or more", len(head), after)
 	}
