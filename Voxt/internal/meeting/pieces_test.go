@@ -53,3 +53,22 @@ func TestPlanPiecesAsDictation(t *testing.T) {
 		t.Errorf("the meeting's own plan has %d chunks, the pieces %d", len(own), len(chunks))
 	}
 }
+
+// TestNextPieceWaitsAsDictation: while it records, a track with a pause
+// at 21 s is not cut until it passes After (60 s) and Target (30 s) of it
+// waits, then at that pause, as dictation's live pieces are.
+func TestNextPieceWaitsAsDictation(t *testing.T) {
+	pc := asr.Pieces{After: 60 * time.Second, Min: 20 * time.Second, Target: 30 * time.Second, Max: 45 * time.Second, PauseMin: 300 * time.Millisecond}
+	p := DefaultChunkParams()
+	speech := []vad.Segment{{Start: 0, End: rateSamples(21 * time.Second)}, {Start: rateSamples(22 * time.Second), End: rateSamples(70 * time.Second)}}
+	if _, _, ok := nextPiece(speech, 0, rateSamples(25*time.Second), pc, p, false); ok {
+		t.Error("cut at 25 s, before After")
+	}
+	if _, _, ok := nextPiece(speech, rateSamples(50*time.Second), rateSamples(70*time.Second), pc, p, false); ok {
+		t.Error("cut 20 s into the rest, before Target")
+	}
+	cut, hard, ok := nextPiece(speech, 0, rateSamples(61*time.Second), pc, p, false)
+	if !ok || hard || cut != rateSamples(21500*time.Millisecond) {
+		t.Errorf("past After: cut %d hard %t ok %t, want the pause at 21.5 s", cut, hard, ok)
+	}
+}

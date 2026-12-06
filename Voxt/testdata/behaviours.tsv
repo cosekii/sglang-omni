@@ -34,6 +34,7 @@ Tuning the speech pieces, the clean-up and the meeting correction	L	TestFinalize
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestPiecesForMeetings	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestLivePiecesLeaveTheRestToTheFinalPass	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestLivePiecesOff	none
+Tuning the speech pieces, the clean-up and the meeting correction	L	TestNextPieceWaitsAsDictation	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestFeedCorrection	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestSummaryWhileRecording	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestTuningTextInTips	none

@@ -252,11 +252,15 @@ func joinWords(w []string) string {
 // middle of the longest pause of at least PauseMin from Min to Max into it,
 // else a hard cut at Max (the next piece then starts HardOverlap before
 // it). speech is the track's speech up to total samples; final: total is
-// its end, and the speech left once it fits in Max is the last piece. ok
-// false: wait for more audio.
+// its end, and the speech left once it fits in Max is the last piece; not
+// final: no cut before the track passes After, nor before Target of it
+// waits. ok false: wait for more audio.
 func nextPiece(speech []vad.Segment, cur, total int, pc asr.Pieces, p ChunkParams, final bool) (cut int, hard, ok bool) {
 	samples := func(d time.Duration) int { return int(int64(d) * int64(p.rate()) / int64(time.Second)) }
 	lo, hi, pause := cur+samples(pc.Min), cur+samples(pc.Max), samples(pc.PauseMin)
+	if !final && (total < samples(pc.After) || total-cur < samples(pc.Target)) {
+		return 0, false, false // as dictation waits (omni's pieces.go)
+	}
 	if final && len(speech) > 0 && speech[len(speech)-1].End-cur <= hi-cur {
 		return speech[len(speech)-1].End, false, true
 	}

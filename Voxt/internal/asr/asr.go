@@ -142,9 +142,11 @@ type PieceTuning struct {
 
 // Pieces is how a model cuts a long recording for recognition, with the
 // user's PieceTuning applied: pieces of Min to Max, each ending in the
-// middle of the longest pause of at least PauseMin, else at Max.
+// middle of the longest pause of at least PauseMin, else at Max. While it
+// records, a recording is cut only once it is longer than After and
+// Target of it waits to be recognised.
 type Pieces struct {
-	Min, Max, PauseMin time.Duration
+	After, Min, Target, Max, PauseMin time.Duration
 }
 
 // PieceCutter is a model that recognises a long recording in pieces;
