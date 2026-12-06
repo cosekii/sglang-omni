@@ -62,18 +62,22 @@ func (m *Manager) runFinalize(ctx context.Context, mt store.Meeting) {
 	}
 	m.mu.Unlock()
 	auto := !m.cfg.Settings().NoAutoSummary
-	if auto {
+	m.mu.Lock()
+	armed := m.cfg.correctOverlap != nil && m.cfg.correctOverlap.meeting == mt.ID // while it recorded
+	m.mu.Unlock()
+	if auto && !armed {
 		if o := m.startCorrectOverlap(mt.ID); o != nil {
-			var cancel context.CancelFunc
-			ctx, cancel = context.WithCancel(ctx)
-			o.cancel = cancel
 			m.mu.Lock()
 			m.cfg.correctOverlap = o
 			m.mu.Unlock()
 		}
 	}
-	err := FinalizePass(ctx, m.cfg, mt, m.finalizeProgress(mt.ID))
-	if err != nil {
+	m.mu.Lock()
+	cfg := m.cfg
+	m.mu.Unlock()
+	err := FinalizePass(ctx, cfg, mt, m.finalizeProgress(mt.ID))
+	if err != nil || !auto {
+		m.dropLivePieces() // otherwise its windows wait for the summary
 		m.dropCorrectOverlap()
 	}
 	m.mu.Lock()
@@ -158,6 +162,7 @@ func (m *Manager) correctAndSummarize(ctx context.Context, id string) {
 	if err := m.GenerateMeetingSummary(ctx, id); err != nil {
 		m.warn("summary: " + err.Error())
 	}
+	m.dropLivePieces()
 	m.mu.Lock()
 	delete(m.summarizing, id) // before Updated, so its rebuild sees the end
 	m.mu.Unlock()
