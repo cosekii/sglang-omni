@@ -51,6 +51,35 @@ func TestRewritePolishesTheInstruction(t *testing.T) {
 	}
 }
 
+// TestRewritePolishFallsBack: when the first model fails, the next model
+// polishes the spoken instruction before it writes the answer.
+func TestRewritePolishFallsBack(t *testing.T) {
+	main := &fakeLLM{err: errors.New("down")}
+	fallback := &fakeLLM{texts: []string{"Write a note about GLM.", `{"title":"GLM","content":"A note."}`}}
+	h := newHarness(t, &fakeFile{text: "write a note about gom"}, main, func(c *Config, s *settings.Settings) {
+		c.Select = &fakeSelector{}
+		s.Features.Rewrite.PolishInstruction = true
+	})
+	h.fallback = fallback
+	id, err := h.m.Start(StartRequest{Kind: store.KindRewrite, Target: slack})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.speak(id, 5)
+	end := h.rec.wait(t)
+	if end.State != Done || end.Raw != "Write a note about GLM." || end.PolishFailed || end.Result != "A note." {
+		t.Fatalf("end %+v", end)
+	}
+	reqs := fallback.requests()
+	if len(reqs) != 2 {
+		t.Fatalf("%d requests to the fallback, want the polish and the rewrite", len(reqs))
+	}
+	last := reqs[1].Messages
+	if user := last[len(last)-1].Content; !strings.Contains(user, "about GLM") {
+		t.Errorf("the rewrite was asked %q", user)
+	}
+}
+
 // TestRewritePolishSendsNoRemovedPicture: the user removed the clipboard
 // picture from the box's preview; the polish request, sent before the
 // box's choices apply, carries no picture either (review of #4819).

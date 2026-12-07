@@ -31,6 +31,7 @@ All notable changes to Voxt. The format follows [Keep a Changelog](https://keepa
 - **Saved meeting recordings take about a tenth of the space**: once a meeting is saved, its audio is kept as M4A (AAC) instead of WAV; earlier recordings stay WAV until transcribed again.
 
 ### Fixed
+- **Rewrite's fallback model polishes the instruction too**: when the first language model fails, the next model now cleans up the spoken instruction before writing the answer, instead of sending it as heard and warning that it could not be polished.
 - **Local Qwen3-ASR recognises a dictation that changes language** (Wall 179): with no language set, the language detected in the first stretch was sent as the hint for the later ones, so speech in another language came out translated into the first. Each stretch now detects its own language; Whisper keeps the first one as before.
 - **The live preview stays on its side of a card as it grows** (Wall 180): next to a card high on the screen, a growing preview jumped to the card's other side, because macOS held it under the menu bar and Voxt took that for a drag.
 - **The answer card no longer cuts off its last line** (Wall 176): a translation in plain text with emoji came out a few points taller than Voxt measured, and the card, sized to the measure, cut its last line in half with no scroll bar. The card now grows to its text as drawn, and a finished answer that does not fit scrolls.
@@ -87,6 +88,7 @@ All notable changes to Voxt. The format follows [Keep a Changelog](https://keepa
 - **保存的会议录音只占原来约十分之一的空间**：会议保存后，录音改存为 M4A（AAC）而非 WAV；之前的录音在重新转录后才转换。
 
 #### 修复
+- **改写的备用模型也会润色指令**：第一个语言模型出错时，下一个模型现在会先整理说出的指令再写回答，不再直接使用识别原文并提示润色失败。
 - **本机 Qwen3-ASR 能识别中途换语言的口述**（许愿墙 179）：没设语言时，第一段检测到的语言会作为后面各段的提示，说另一种语言的部分会被译成第一段的语言。现在每段各自检测语言；Whisper 仍沿用第一段的语言。
 - **实时预览变长时留在卡片原来那一侧**（许愿墙 180）：卡片在屏幕上方时，预览一变长就跳到卡片另一侧，因为 macOS 把它挪到菜单栏下面，Voxt 当成了拖动。
 - **答案卡片不再切掉最后一行**（许愿墙 176）：带 emoji 的纯文本翻译，实际画出来比 Voxt 量的高几个点，卡片按量的高度显示，最后一行被切掉一半，也没有滚动条。现在卡片按文字实际画出来的高度长，写完的答案放不下时在卡片里滚动。
