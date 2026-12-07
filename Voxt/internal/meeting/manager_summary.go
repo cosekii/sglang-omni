@@ -39,8 +39,8 @@ func (m *Manager) GenerateMeetingSummary(ctx context.Context, meetingID string) 
 	byStart := slices.Clone(live)
 	slices.SortStableFunc(byStart, func(a, b Segment) int { return int(a.Start - b.Start) })
 	done, used := m.liveWindows(meetingID, byStart)
-	rest := live[:0:0]
-	for _, s := range live {
+	rest := live[:0:0] // in the order it was said: the store keeps each track's lines together
+	for _, s := range byStart {
 		if !used[keyOf(s)] {
 			rest = append(rest, s)
 		}

@@ -175,3 +175,4 @@ Meeting detection	L	TestChatHoldSurvivesMute	Real Lark microphone ownership whil
 Meeting detection	L	TestMeetingsHintWithPendingCard	none
 Meeting detection	L	TestMeetingDetectOff	none
 Meeting summary types out	L	TestMeetingSummaryTypesOutOnce	The pace is checked on screenshots only
+Meeting summary types out	L	TestSummaryReadsTheMeetingInOrder	none

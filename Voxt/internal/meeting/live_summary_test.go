@@ -91,3 +91,22 @@ func TestSummaryWhileRecording(t *testing.T) {
 		})
 	}
 }
+
+// TestSummaryReadsTheMeetingInOrder: the summary reads both tracks' lines
+// in the order they were said, not one track after the other as the
+// store keeps them.
+func TestSummaryReadsTheMeetingInOrder(t *testing.T) {
+	m, _, _ := correctFixture(t,
+		store.MeetingSegment{Idx: 0, Source: store.SegmentMic, Speaker: "me", StartMS: 0, EndMS: 900, Text: "first question", Final: true},
+		store.MeetingSegment{Idx: 1, Source: store.SegmentMic, Speaker: "me", StartMS: 2000, EndMS: 2900, Text: "second question", Final: true},
+		store.MeetingSegment{Idx: 2, Source: store.SegmentSystem, StartMS: 1000, EndMS: 1900, Text: "first answer", Final: true})
+	chat := &promptChat{}
+	m.cfg.LLM = func(context.Context, string) (SummaryChat, error) { return chat, nil }
+	if err := m.GenerateMeetingSummary(context.Background(), "m"); err != nil {
+		t.Fatal(err)
+	}
+	q := chat.prompts[0]
+	if a, b, c := strings.Index(q, "first question"), strings.Index(q, "first answer"), strings.Index(q, "second question"); a < 0 || !(a < b && b < c) {
+		t.Errorf("the summary read the lines out of order:\n%s", q)
+	}
+}
