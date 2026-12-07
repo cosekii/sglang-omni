@@ -142,11 +142,9 @@ type PieceTuning struct {
 
 // Pieces is how a model cuts a long recording for recognition, with the
 // user's PieceTuning applied: pieces of Min to Max, each ending in the
-// middle of the longest pause of at least PauseMin, else at Max. While it
-// records, a recording is cut only once it is longer than After and
-// Target of it waits to be recognised.
+// middle of the longest pause of at least PauseMin, else at Max.
 type Pieces struct {
-	After, Min, Target, Max, PauseMin time.Duration
+	Min, Max, PauseMin time.Duration
 }
 
 // PieceCutter is a model that recognises a long recording in pieces;
@@ -217,7 +215,8 @@ const (
 	// EventPiece: a stretch of the recording is final while the recording
 	// continues. Text is the final text so far (the stretches joined, a
 	// prefix of the EventFinal's text), as EventPartial's is the whole
-	// hypothesis. Never the last event.
+	// hypothesis; Result.Duration is the audio that text covers, from
+	// the stream's start. Never the last event.
 	EventPiece
 	// note (chenye): EventCandidate is a whole provisional transcript for opted-in speculative work, never authoritative speech.
 	EventCandidate

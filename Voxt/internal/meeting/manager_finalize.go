@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/sgl-project/sglang-omni/Voxt/internal/store"
 )
@@ -155,12 +156,17 @@ func (m *Manager) Summarizing(id string) bool {
 // correctAndSummarize corrects the transcript, then summarizes it; a
 // correction that fails leaves the summary to the recognised text.
 func (m *Manager) correctAndSummarize(ctx context.Context, id string) {
+	began := time.Now()
 	if err := m.CorrectTranscript(ctx, id); err != nil {
 		m.warn("correct: " + err.Error())
 	}
+	corrected := time.Since(began)
 	m.dropCorrectOverlap()
 	if err := m.GenerateMeetingSummary(ctx, id); err != nil {
 		m.warn("summary: " + err.Error())
+	}
+	if m.cfg.Log != nil {
+		m.cfg.Log(fmt.Sprintf("meeting corrected in %v, summarised %v later", corrected.Round(time.Millisecond), (time.Since(began) - corrected).Round(time.Millisecond)))
 	}
 	m.dropLivePieces()
 	m.mu.Lock()

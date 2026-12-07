@@ -177,10 +177,9 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (string, error) {
 	if m.cfg.ModelHold != nil {
 		m.releaseModels = m.cfg.ModelHold.Hold()
 	}
-	archive := m.archive
 	m.mu.Unlock()
 	m.notify(m.Current())
-	m.armWhileRecording(id, req.Mode, archive)
+	m.armWhileRecording(id, req.Mode)
 	return id, nil
 }
 

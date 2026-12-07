@@ -61,9 +61,7 @@ func (l *livePieces) settled(o *correctionOverlap) []Segment {
 		if !ok {
 			break
 		}
-		if s.Text = t; s.Source == SourceMic && s.Speaker == "" {
-			s.Speaker = "me" // as the store keeps it
-		}
+		s.Text = t
 		out = append(out, s)
 	}
 	return out

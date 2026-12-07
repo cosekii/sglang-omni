@@ -34,6 +34,7 @@ type correctionOverlap struct {
 	fixed   map[string]string // recognised line text -> corrected text
 	asked   map[string]bool   // line texts already asked, or being asked
 	pending []Segment         // fed lines not yet in a full batch
+	landed  func()            // after each round of batches: the summary looks at what settled
 }
 
 // startCorrectOverlap arms the overlap for a meeting, or returns nil when
@@ -146,6 +147,9 @@ func (o *correctionOverlap) ask(cfg Config, batches [][]store.MeetingSegment) {
 				}
 			}
 		})
+		if o.landed != nil {
+			o.landed()
+		}
 	}()
 }
 

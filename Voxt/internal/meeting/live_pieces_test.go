@@ -11,20 +11,17 @@ import (
 
 var livePieceRule = asr.Pieces{Min: 10 * time.Second, Max: 25 * time.Second, PauseMin: 300 * time.Millisecond}
 
-func liveFixture(t *testing.T, tuning settings.MeetingTuning) (*Manager, *overlapFileASR) {
+func liveFixture(t *testing.T, tuning settings.MeetingTuning) (*Manager, *overlapFileASR, *liveFakeStreamer) {
 	t.Helper()
-	old := livePiecesEvery
-	livePiecesEvery = 5 * time.Millisecond
-	t.Cleanup(func() { livePiecesEvery = old })
-	file := &overlapFileASR{}
+	file, streamer := &overlapFileASR{}, &liveFakeStreamer{}
 	m := NewManager(Config{
 		Settings: func() settings.Meeting { return settings.Meeting{} },
 		Tuning:   func() settings.MeetingTuning { return tuning },
 		ASR: func(context.Context, Source) (TrackASR, error) {
-			return TrackASR{Caps: asr.Caps{File: true}, File: file, Pieces: livePieceRule}, nil
+			return TrackASR{Caps: asr.Caps{File: true, Stream: true}, Streamer: streamer, File: file, Pieces: livePieceRule}, nil
 		},
 	})
-	return m, file
+	return m, file, streamer
 }
 
 func calls(f *overlapFileASR) int {
@@ -33,38 +30,74 @@ func calls(f *overlapFileASR) int {
 	return f.n
 }
 
-// TestLivePiecesLeaveTheRestToTheFinalPass: 70 s recorded without a pause
-// are recognised in two 25 s pieces while the meeting records, and the
-// final pass asks only for the 22 s after them, not three pieces from the
-// start (TestFinalizeCutsAsDictation).
+// TestTrackPiecesReachTheMeeting: a piece of a track's stream reaches the
+// meeting's pieces on the meeting's timeline, as the microphone's line.
+func TestTrackPiecesReachTheMeeting(t *testing.T) {
+	m, _, streamer := liveFixture(t, settings.MeetingTuning{})
+	m.timeline = newTimeline(time.Now, time.Now())
+	m.timeline.Begin(SourceMic, "job", 5*time.Second) // after a pause, say
+	l := m.startLivePieces("m1", ModeRecording)
+	m.cfg.livePieces = l
+	ctx := context.Background()
+	tr, err := m.newTrackTranscriber(ctx, SourceMic, "job")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.tracks[SourceMic].done = samplesAt(5 * time.Second)
+	streamer.streams[0].events <- piece("one", 20*time.Second)
+	if err := tr.onPCM(ctx, silencePCM(25*time.Second, asr.SampleRate)); err != nil {
+		t.Fatal(err)
+	}
+	head, after := l.take(SourceMic)
+	if len(head) != 1 || head[0].Text != "one" || head[0].Start != 5*time.Second || head[0].End != 25*time.Second || head[0].Speaker != "me" {
+		t.Fatalf("pieces %+v, want one line from 5 s to 25 s, mine", head)
+	}
+	if after != samplesAt(25*time.Second) {
+		t.Errorf("the final pass starts at %d, want 25 s", after)
+	}
+}
+
+// TestPiecesPlacedInTheArchive: a piece lands where the archive put its
+// audio, past the silence the archive padded a capture gap with.
+func TestPiecesPlacedInTheArchive(t *testing.T) {
+	tr := &trackTranscriber{}
+	feed := func(d time.Duration, end time.Duration) {
+		n := int(d * asr.BytesPerSecond / time.Second)
+		tr.noteArchive(n, int64(samplesAt(end)))
+		tr.pcmBytes += int64(n)
+	}
+	s := time.Second
+	feed(10*s, 10*s)
+	feed(10*s, 23*s) // 3 s padded before it
+	for _, c := range []struct{ stream, want time.Duration }{{0, 0}, {5 * s, 5 * s}, {15 * s, 18 * s}, {20 * s, 23 * s}} {
+		if got, ok := tr.archiveAt(c.stream); !ok || got != c.want {
+			t.Errorf("the stream's %v is the archive's %v, want %v", c.stream, got, c.want)
+		}
+	}
+}
+
+// TestLivePiecesLeaveTheRestToTheFinalPass: 70 s recorded without a pause,
+// of which the stream recognised the first 50 s in two pieces while the
+// meeting recorded: the final pass asks only for the 20 s after them, not
+// three pieces from the start (TestFinalizeCutsAsDictation).
 func TestLivePiecesLeaveTheRestToTheFinalPass(t *testing.T) {
-	m, file := liveFixture(t, settings.MeetingTuning{})
+	m, file, _ := liveFixture(t, settings.MeetingTuning{})
 	dir := t.TempDir()
 	a := newArchive(dir)
 	if err := a.Write(SourceMic, tonePCMSamples(rateSamples(70*time.Second))); err != nil {
 		t.Fatal(err)
 	}
-	asked := make(chan int, 8)
-	file.onCall = func(n int) { asked <- n }
-	l := m.startLivePieces("m1", ModeRecording, a)
-	if l == nil {
-		t.Fatal("no pieces while recording")
-	}
-	for range 2 { // a third piece would need 73 s
-		select {
-		case <-asked:
-		case <-time.After(5 * time.Second):
-			t.Fatalf("%d pieces while recording, want 2", calls(file))
-		}
-	}
-	head, after := l.take(SourceMic)
-	file.onCall = nil
-	if len(head) != 2 || after < rateSamples(45*time.Second) {
-		t.Fatalf("%d lines up to sample %d, want 2 up to 45 s or more", len(head), after)
-	}
 	if err := a.Close(); err != nil {
 		t.Fatal(err)
 	}
+	l := m.startLivePieces("m1", ModeRecording)
+	if l == nil {
+		t.Fatal("no pieces while recording")
+	}
+	s := time.Second
+	l.add(Segment{Source: SourceMic, Start: 0, End: 25 * s, Text: "one"})
+	l.add(Segment{Source: SourceMic, Start: 25 * s, End: 50 * s, Text: "two"})
+	head, after := l.take(SourceMic)
 	ctx := context.Background()
 	ts, err := findTrackSpeech(ctx, m.cfg, dir, SourceMic)
 	if err != nil {
@@ -74,22 +107,71 @@ func TestLivePiecesLeaveTheRestToTheFinalPass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if final := calls(file) - 2; final != 1 || len(segs) != 3 || segs[0].Text != head[0].Text {
-		t.Errorf("the final pass asked %d times for %d lines (first %q), want once, 3 lines after the pieces'", final, len(segs), segs[0].Text)
+	if n := calls(file); n != 1 || len(segs) != 3 || segs[0].Text != "one" || segs[1].Text != "two" {
+		t.Errorf("the final pass asked %d times for %d lines (%+v), want once, 3 lines after the pieces'", n, len(segs), segs)
 	}
 }
 
-// TestLivePiecesOff: with Work only after stop on, or without the
-// Experimental rows, nothing is recognised while the meeting records.
+// TestLivePiecesStopAtAGap: a piece that starts well past the last one's
+// end (the stream before it looped) stops the track's lines there; the
+// final pass recognises the rest.
+func TestLivePiecesStopAtAGap(t *testing.T) {
+	m, _, _ := liveFixture(t, settings.MeetingTuning{})
+	l := m.startLivePieces("m1", ModeRecording)
+	s := time.Second
+	l.add(Segment{Source: SourceMic, Start: 0, End: 25 * s, Text: "one"})
+	l.add(Segment{Source: SourceMic, Start: 25*s + 500*time.Millisecond, End: 40 * s, Text: "two"}) // a pause's restart
+	l.add(Segment{Source: SourceMic, Start: 50 * s, End: 70 * s, Text: "three"})
+	l.add(Segment{Source: SourceMic, Start: 70 * s, End: 90 * s, Text: "four"})
+	head, after := l.take(SourceMic)
+	if len(head) != 2 || head[1].Text != "two" || after != samplesAt(40*s) {
+		t.Fatalf("%d lines up to sample %d, want 2 up to 40 s", len(head), after)
+	}
+}
+
+// TestLivePiecesOff: with Work only after stop on, without the
+// Experimental rows, or with a model that does not stream pieces, nothing
+// is taken from the recording.
 func TestLivePiecesOff(t *testing.T) {
-	m, _ := liveFixture(t, settings.MeetingTuning{AfterStop: true})
-	a := newArchive(t.TempDir())
-	if l := m.startLivePieces("m1", ModeRecording, a); l != nil {
+	m, _, _ := liveFixture(t, settings.MeetingTuning{AfterStop: true})
+	if l := m.startLivePieces("m1", ModeRecording); l != nil {
 		t.Error("pieces while recording with Work only after stop on")
 	}
 	m.cfg.Tuning = nil
-	if l := m.startLivePieces("m1", ModeRecording, a); l != nil {
+	if l := m.startLivePieces("m1", ModeRecording); l != nil {
 		t.Error("pieces while recording without the tuning rows")
+	}
+	m.cfg.Tuning = func() settings.MeetingTuning { return settings.MeetingTuning{} }
+	m.cfg.ASR = func(context.Context, Source) (TrackASR, error) {
+		return TrackASR{Caps: asr.Caps{File: true}, File: &overlapFileASR{}, Pieces: livePieceRule}, nil
+	}
+	if l := m.startLivePieces("m1", ModeRecording); l != nil {
+		t.Error("pieces while recording from a model that only recognises files")
+	}
+}
+
+// TestCorrectionLandedLooksAtTheSummary: once a batch corrected while
+// recording lands, the summary looks at the lines that settled, without
+// waiting for another piece (the meeting may have gone quiet).
+func TestCorrectionLandedLooksAtTheSummary(t *testing.T) {
+	m, _, _ := correctFixture(t)
+	m.cfg.Tuning = func() settings.MeetingTuning { return settings.MeetingTuning{CorrectBatchLines: 2} }
+	o := m.startCorrectOverlap("m")
+	looked := make(chan bool, 1)
+	o.landed = func() {
+		o.mu.Lock()
+		defer o.mu.Unlock()
+		looked <- o.fixed["Box one"] != ""
+	}
+	m.cfg.correctOverlap = o
+	m.feedCorrection("m", []Segment{{Text: "Box one"}, {Text: "Box two"}, {Text: "Box three"}})
+	select {
+	case fixed := <-looked:
+		if !fixed {
+			t.Error("the summary looked before the batch's lines were corrected")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the summary never looked after the correction landed")
 	}
 }
 

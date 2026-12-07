@@ -153,22 +153,14 @@ func (a *Archive) writer(src Source) (*wavWriter, error) {
 	return w, nil
 }
 
-// Read is src's audio from sample from to the end written so far, and
-// that end (in samples): a meeting's pieces are recognised while it
-// records. Nothing before the track's first frame or after Close.
-func (a *Archive) Read(src Source, from int64) ([]byte, int64, error) {
+// End is where src's file ends so far, in samples.
+func (a *Archive) End(src Source) int64 {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	w, ok := a.w[src]
-	if !ok || from >= w.samples {
-		return nil, max(from, 0), nil
+	if w, ok := a.w[src]; ok {
+		return w.samples
 	}
-	from = max(from, 0)
-	buf := make([]byte, 2*(w.samples-from))
-	if _, err := w.f.ReadAt(buf, 44+2*from); err != nil {
-		return nil, from, err
-	}
-	return buf, w.samples, nil
+	return 0
 }
 
 // Close finalises headers and closes files.

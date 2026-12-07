@@ -33,9 +33,13 @@ Tuning the speech pieces, the clean-up and the meeting correction	L	TestPlanPiec
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestFinalizeCutsAsDictation	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestPiecesForMeetings	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestLivePiecesLeaveTheRestToTheFinalPass	none
+Tuning the speech pieces, the clean-up and the meeting correction	L	TestLivePieceLines	none
+Tuning the speech pieces, the clean-up and the meeting correction	L	TestTrackPiecesReachTheMeeting	none
+Tuning the speech pieces, the clean-up and the meeting correction	L	TestPiecesPlacedInTheArchive	none
+Tuning the speech pieces, the clean-up and the meeting correction	L	TestLivePiecesStopAtAGap	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestLivePiecesOff	none
-Tuning the speech pieces, the clean-up and the meeting correction	L	TestNextPieceWaitsAsDictation	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestFeedCorrection	none
+Tuning the speech pieces, the clean-up and the meeting correction	L	TestCorrectionLandedLooksAtTheSummary	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestSummaryWhileRecording	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestTuningTextInTips	none
 Tuning the speech pieces, the clean-up and the meeting correction	L	TestCleanWhenShortNames	none
