@@ -51,35 +51,6 @@ func TestRewritePolishesTheInstruction(t *testing.T) {
 	}
 }
 
-// TestRewritePolishFallsBack: when the first model fails, the next model
-// polishes the spoken instruction before it writes the answer.
-func TestRewritePolishFallsBack(t *testing.T) {
-	main := &fakeLLM{err: errors.New("down")}
-	fallback := &fakeLLM{texts: []string{"Write a note about GLM.", `{"title":"GLM","content":"A note."}`}}
-	h := newHarness(t, &fakeFile{text: "write a note about gom"}, main, func(c *Config, s *settings.Settings) {
-		c.Select = &fakeSelector{}
-		s.Features.Rewrite.PolishInstruction = true
-	})
-	h.fallback = fallback
-	id, err := h.m.Start(StartRequest{Kind: store.KindRewrite, Target: slack})
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.speak(id, 5)
-	end := h.rec.wait(t)
-	if end.State != Done || end.Raw != "Write a note about GLM." || end.PolishFailed || end.Result != "A note." {
-		t.Fatalf("end %+v", end)
-	}
-	reqs := fallback.requests()
-	if len(reqs) != 2 {
-		t.Fatalf("%d requests to the fallback, want the polish and the rewrite", len(reqs))
-	}
-	last := reqs[1].Messages
-	if user := last[len(last)-1].Content; !strings.Contains(user, "about GLM") {
-		t.Errorf("the rewrite was asked %q", user)
-	}
-}
-
 // TestRewritePolishSendsNoRemovedPicture: the user removed the clipboard
 // picture from the box's preview; the polish request, sent before the
 // box's choices apply, carries no picture either (review of #4819).
@@ -191,5 +162,33 @@ func TestRewritePolishStates(t *testing.T) {
 		if !polishing {
 			t.Errorf("fail %t: no snapshot said the instruction was being polished", fail)
 		}
+	}
+}
+
+// TestRewritePolishFallsBack: with "Switch models when one fails" on and
+// the first model down, the instruction's polish asks the next model, as
+// the rewrite does, instead of failing at once and telling the user the
+// instruction went as heard (the demo's Rewrite showed that note while
+// the rewrite itself fell back and answered). The rewrite then asks the
+// model that answered, not the failed one again.
+func TestRewritePolishFallsBack(t *testing.T) {
+	main := &fakeLLM{err: errors.New("503 overloaded")}
+	fallback := &fakeLLM{texts: []string{"Write a note about GLM.", `{"title":"GLM","content":"A note."}`}}
+	h := newHarness(t, &fakeFile{text: "write a note about gom"}, main, func(c *Config, s *settings.Settings) {
+		c.Select = &fakeSelector{}
+		s.Features.Rewrite.PolishInstruction = true
+	})
+	h.fallback = fallback
+	id, err := h.m.Start(StartRequest{Kind: store.KindRewrite, Target: slack})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.speak(id, 5)
+	end := h.rec.wait(t)
+	if end.State != Done || end.PolishFailed || end.Raw != "Write a note about GLM." || end.LLM.ID != "ollama" {
+		t.Fatalf("end %s, polish failed %t, instruction %q, model %q (problem %+v)", end.State, end.PolishFailed, end.Raw, end.LLM.ID, end.Problem)
+	}
+	if a, b := len(main.requests()), len(fallback.requests()); a != 1 || b != 2 {
+		t.Errorf("requests: first model %d, fallback %d; want 1 (the polish) and 2 (polish and rewrite)", a, b)
 	}
 }
