@@ -120,8 +120,10 @@ func TestReusedNumberNeedsEvidenceInEachChunk(t *testing.T) {
 		knownMS int64
 		want    string
 	}{
-		{0, "s9"},    // the first chunk alone covers 90% of the meeting
+		{0, "s9"},    // the first chunk accounts for 90% of the labeled duration
 		{499, "s9"},  // too short to confirm
+		{500, "s9"},  // half the new chunk is unknown
+		{501, "s7"},  // the local evidence covers a majority
 		{750, "s7"},  // sparse locally, corroborated across both chunks
 		{1000, "s7"}, // unchanged numbering
 	} {

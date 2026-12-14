@@ -144,9 +144,9 @@ func matchedSpeakers(segments, turns []Segment, global map[string]string) map[st
 	claims := map[string]int{}
 	for id, total := range totals {
 		for old, overlap := range votes[id] {
-			// Sparse captions may meet the coverage threshold over the whole
-			// meeting. Still require a unique, corroborating local vote.
-			if overlap >= minSpeakerMatch && len(votes[id]) == 1 && (overlap*5 >= total*4 || global[id] == old) {
+			// A long earlier turn must not outweigh mostly unknown audio here.
+			corroborated := global[id] == old && overlap > total/2
+			if overlap >= minSpeakerMatch && len(votes[id]) == 1 && (overlap*5 >= total*4 || corroborated) {
 				aliases[id] = old
 				claims[old]++
 			}
