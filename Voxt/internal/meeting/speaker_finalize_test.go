@@ -187,12 +187,32 @@ func TestSpeakerMatchCountsDistinctAudio(t *testing.T) {
 	}
 }
 
+func TestAnonymousWordingDoesNotRenameOtherSpeakers(t *testing.T) {
+	old := []store.MeetingSegment{
+		{Source: store.SegmentSystem, Speaker: "s7", EndMS: 2000, Text: "question", Final: true},
+		{Source: store.SegmentSystem, Speaker: "s8", StartMS: 1000, EndMS: 3000, Text: "answer", Final: true},
+		{Source: store.SegmentSystem, StartMS: 120000, EndMS: 125000, Text: "old ending", Final: true},
+	}
+	replay := labeledSystemTrack(old)
+	replay[0].Speaker, replay[1].Speaker = "s1", "s2"
+	replay[2].mtdChunk, replay[2].Text = 1, "new ending"
+	keepLiveSpeakers(replay, SourceSystem, old, map[string]string{"s7": "Ann", "s8": "Bob"})
+	if replay[0].Speaker != "s7" || replay[1].Speaker != "s8" || replay[2].Speaker != "" || replay[2].Text != "new ending" {
+		t.Fatalf("anonymous edit changed speaker assignments or text: %+v", replay)
+	}
+}
+
 func TestReplayDoesNotResolveAmbiguousOverlaps(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		edit func([]Segment, []store.MeetingSegment)
 	}{
 		{"changed words", func(s []Segment, _ []store.MeetingSegment) { s[0].Text += "?" }},
+		{"lost label", func(s []Segment, _ []store.MeetingSegment) { s[2].Speaker = "" }},
+		{"new label", func(_ []Segment, old []store.MeetingSegment) { old[2].Speaker = "" }},
+		{"blank anonymous history", func(s []Segment, old []store.MeetingSegment) {
+			s[2].Speaker, old[2].Speaker, old[2].Text = "", "", " "
+		}},
 		{"shifted", func(s []Segment, _ []store.MeetingSegment) { s[0].End += time.Millisecond }},
 		{"previous millisecond", func(s []Segment, _ []store.MeetingSegment) { s[0].End -= time.Nanosecond }},
 		{"same start", func(s []Segment, old []store.MeetingSegment) { s[1].Start, old[1].StartMS = 0, 0 }},

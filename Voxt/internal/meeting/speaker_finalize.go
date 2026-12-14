@@ -153,7 +153,7 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 }
 
 // Overlapping turns vote against each other even on an identical replay.
-// Require the same transcript and a one-to-one renumbering in each request.
+// Require identical numbered turns and a one-to-one renumbering in each request.
 func sameSpeakerTurns(segments, turns []Segment) bool {
 	if len(segments) != len(turns) {
 		return false
@@ -168,7 +168,7 @@ func sameSpeakerTurns(segments, turns []Segment) bool {
 	for i, s := range segments {
 		old := turns[i]
 		// segmentToStore drops sub-millisecond fractions from decoder times.
-		if !s.Final || !old.Final || s.Text != old.Text || strings.TrimSpace(s.Text) == "" ||
+		if !s.Final || !old.Final || strings.TrimSpace(s.Text) == "" || strings.TrimSpace(old.Text) == "" ||
 			s.Start < 0 || old.End <= old.Start || starts[old.Start] ||
 			s.Start.Truncate(time.Millisecond) != old.Start || s.End.Truncate(time.Millisecond) != old.End {
 			return false
@@ -177,7 +177,7 @@ func sameSpeakerTurns(segments, turns []Segment) bool {
 		if s.Speaker == "" && old.Speaker == "" {
 			continue
 		}
-		if speakerNumber(s.Speaker) == 0 || speakerNumber(old.Speaker) == 0 {
+		if s.Text != old.Text || speakerNumber(s.Speaker) == 0 || speakerNumber(old.Speaker) == 0 {
 			return false
 		}
 		from, to := voice{s.mtdChunk, s.Speaker}, voice{s.mtdChunk, old.Speaker}
