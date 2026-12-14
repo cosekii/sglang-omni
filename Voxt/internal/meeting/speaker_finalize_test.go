@@ -202,6 +202,43 @@ func TestAnonymousWordingDoesNotRenameOtherSpeakers(t *testing.T) {
 	}
 }
 
+func TestReplayOnlyRestoresRequestsOutsideEditedAudio(t *testing.T) {
+	old := []store.MeetingSegment{
+		{Source: store.SegmentSystem, Speaker: "s7", EndMS: 2000, Text: "question", Final: true},
+		{Source: store.SegmentSystem, Speaker: "s8", StartMS: 1000, EndMS: 3000, Text: "answer", Final: true},
+		{Source: store.SegmentSystem, Speaker: "s7", StartMS: 125000, EndMS: 127000, Text: "next question", Final: true},
+	}
+	for _, tc := range []struct {
+		name    string
+		next    mtdWindow
+		restore bool
+	}{
+		{"no window", mtdWindow{}, false},
+		{"shared input", mtdWindow{119 * time.Second, 130 * time.Second}, false},
+		{"touching", mtdWindow{120 * time.Second, 130 * time.Second}, false},
+		{"separate", mtdWindow{121 * time.Second, 130 * time.Second}, true},
+		{"outside input", mtdWindow{121 * time.Second, 126 * time.Second}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := labeledSystemTrack(old)
+			in[0].Speaker, in[1].Speaker, in[2].Speaker = "s1", "s2", "s1"
+			in[0].mtdAudio, in[1].mtdAudio = mtdWindow{0, 120 * time.Second}, mtdWindow{0, 120 * time.Second}
+			in[2].mtdChunk, in[2].mtdAudio, in[2].Text = 1, tc.next, "changed question"
+			names := map[string]string{"s7": "Ann", "s8": "Bob"}
+			keepLiveSpeakers(in, SourceSystem, old, names)
+			if tc.restore && (in[0].Speaker != "s7" || in[1].Speaker != "s8") {
+				t.Errorf("lost earlier speakers: %+v", in)
+			}
+			if !tc.restore && (names[in[0].Speaker] != "" || names[in[1].Speaker] != "") {
+				t.Errorf("reused a name without separate audio: %+v", in)
+			}
+			if in[2].Text != "changed question" || in[2].Speaker != "s7" {
+				t.Errorf("changed the duration match or new text: %+v", in[2])
+			}
+		})
+	}
+}
+
 func TestReplayDoesNotResolveAmbiguousOverlaps(t *testing.T) {
 	for _, tc := range []struct {
 		name string

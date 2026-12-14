@@ -111,12 +111,22 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 		}
 		return
 	}
-	if sameSpeakerTurns(segments, turns) {
-		for i := range segments {
-			segments[i].Speaker = turns[i].Speaker
-		}
+	changed, replay := speakerReplay(segments, turns)
+	if !replay || changed.end != 0 {
+		// Allocate fallback IDs in the original order, including earlier chunks.
+		matchByDuration(segments, turns, names, highest)
+	}
+	if !replay {
 		return
 	}
+	for i, s := range segments {
+		if changed.end == 0 || s.mtdAudio.end < changed.start || s.mtdAudio.start > changed.end {
+			segments[i].Speaker = turns[i].Speaker
+		}
+	}
+}
+
+func matchByDuration(segments, turns []Segment, names map[string]string, highest int) {
 	// A reused MOSS number is not evidence for a name in another chunk.
 	var global map[string]string
 	if slices.ContainsFunc(segments, func(s Segment) bool { return s.mtdChunk != segments[0].mtdChunk }) {
@@ -152,11 +162,21 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 	}
 }
 
+type mtdWindow struct{ start, end time.Duration }
+
+func (ch Chunk) mtdWindow(rate int) mtdWindow {
+	return mtdWindow{
+		start: time.Duration(ch.Start) * time.Second / time.Duration(rate),
+		end:   time.Duration(ch.End) * time.Second / time.Duration(rate),
+	}
+}
+
 // Overlapping turns vote against each other even on an identical replay.
-// Require identical numbered turns and a one-to-one renumbering in each request.
-func sameSpeakerTurns(segments, turns []Segment) bool {
+// A single changed request also invalidates neighbors that heard its audio.
+// Caption times alone cannot prove separation: hard cuts repeat one second.
+func speakerReplay(segments, turns []Segment) (changed mtdWindow, ok bool) {
 	if len(segments) != len(turns) {
-		return false
+		return changed, false
 	}
 	type voice struct {
 		chunk int
@@ -165,27 +185,38 @@ func sameSpeakerTurns(segments, turns []Segment) bool {
 	starts := map[time.Duration]bool{}
 	forward, reverse := map[voice]string{}, map[voice]string{}
 	supported := map[voice]bool{}
+	validWindows := true
 	for i, s := range segments {
 		old := turns[i]
 		// segmentToStore drops sub-millisecond fractions from decoder times.
 		if !s.Final || !old.Final || strings.TrimSpace(s.Text) == "" || strings.TrimSpace(old.Text) == "" ||
 			s.Start < 0 || old.End <= old.Start || starts[old.Start] ||
 			s.Start.Truncate(time.Millisecond) != old.Start || s.End.Truncate(time.Millisecond) != old.End {
-			return false
+			return changed, false
 		}
 		starts[old.Start] = true
 		if s.Speaker == "" && old.Speaker == "" {
 			continue
 		}
-		if s.Text != old.Text || speakerNumber(s.Speaker) == 0 || speakerNumber(old.Speaker) == 0 {
-			return false
+		if speakerNumber(s.Speaker) == 0 || speakerNumber(old.Speaker) == 0 {
+			return changed, false
+		}
+		w := s.mtdAudio
+		if w.start < 0 || s.Start < w.start || s.End > w.end {
+			validWindows = false
+		}
+		if s.Text != old.Text {
+			if !validWindows || changed.end != 0 && changed != w {
+				return changed, false
+			}
+			changed = w
 		}
 		from, to := voice{s.mtdChunk, s.Speaker}, voice{s.mtdChunk, old.Speaker}
 		if prior := forward[from]; prior != "" && prior != old.Speaker {
-			return false
+			return changed, false
 		}
 		if current := reverse[to]; current != "" && current != s.Speaker {
-			return false
+			return changed, false
 		}
 		forward[from], reverse[to] = old.Speaker, s.Speaker
 		// Summing overlapping replies can count the same audio twice.
@@ -193,7 +224,7 @@ func sameSpeakerTurns(segments, turns []Segment) bool {
 			supported[from] = true
 		}
 	}
-	return len(supported) == len(forward)
+	return changed, len(supported) == len(forward) && (changed.end == 0 || validWindows)
 }
 
 // Count overlapping captions once per voice without changing the original handoffs.

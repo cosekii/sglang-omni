@@ -298,11 +298,11 @@ func diarizeTrack(ctx context.Context, src Source, d asr.Diarizer, req asr.FileR
 		if err != nil {
 			return nil, err
 		}
-		offset := time.Duration(ch.Start) * time.Second / time.Duration(rate)
+		window := ch.mtdWindow(rate)
 		// A hard cut starts this chunk inside audio the previous chunk
 		// returned; the model numbers what it hears there over, and the
 		// repeated lines anchor its numbers to the earlier ones.
-		anchors := anchorSpeakers(res.Segments, offset, covered, tail)
+		anchors := anchorSpeakers(res.Segments, window.start, covered, tail)
 		separateSpeakerAnchors(res.Segments, anchors, used)
 		tail = tail[:0] // Only adjacent requests share audio.
 		marked := 0
@@ -313,8 +313,8 @@ func diarizeTrack(ctx context.Context, src Source, d asr.Diarizer, req asr.FileR
 				continue
 			}
 			marked++
-			start := offset + max(part.Start, time.Duration(0))
-			end := max(offset+part.End, start)
+			start := window.start + max(part.Start, time.Duration(0))
+			end := max(window.start+part.End, start)
 			if end <= covered {
 				continue // already returned with the previous chunk
 			}
@@ -330,7 +330,7 @@ func diarizeTrack(ctx context.Context, src Source, d asr.Diarizer, req asr.FileR
 				speaker = anchored
 			}
 			out = append(out, Segment{
-				ID: core.NewID(time.Now()), Source: src, Speaker: speaker, mtdChunk: i,
+				ID: core.NewID(time.Now()), Source: src, Speaker: speaker, mtdChunk: i, mtdAudio: window,
 				Start: start, End: end, Text: text, Final: true,
 			})
 			prevText = text
@@ -347,13 +347,13 @@ func diarizeTrack(ctx context.Context, src Source, d asr.Diarizer, req asr.FileR
 		if marked == 0 && strings.TrimSpace(res.Text) != "" {
 			text := sanitizeSegmentText(res.Text, req, false)
 			if text != "" {
-				out = append(out, Segment{ID: core.NewID(time.Now()), Source: src, Start: offset, End: offset + asr.Duration(sub.Audio, rate), Text: text, Final: true})
+				out = append(out, Segment{ID: core.NewID(time.Now()), Source: src, Start: window.start, End: window.start + asr.Duration(sub.Audio, rate), Text: text, Final: true})
 			}
 		}
 		if runes := []rune(carry); len(runes) > 300 { // the last lines, at most a screen
 			carry = string(runes[len(runes)-300:])
 		}
-		covered = time.Duration(ch.End) * time.Second / time.Duration(rate)
+		covered = window.end
 		needTrim = true
 	}
 	if onProgress != nil {
