@@ -76,6 +76,12 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 		}
 		return
 	}
+	if sameSpeakerTurns(segments, turns) {
+		for i := range segments {
+			segments[i].Speaker = turns[i].Speaker
+		}
+		return
+	}
 	// A reused MOSS number is not evidence for a name in another chunk.
 	var global map[string]string
 	if slices.ContainsFunc(segments, func(s Segment) bool { return s.mtdChunk != segments[0].mtdChunk }) {
@@ -109,6 +115,48 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 			chunk[i].Speaker = anonymous[seg.Speaker]
 		}
 	}
+}
+
+// Overlapping turns vote against each other even on an identical replay.
+// Require the same transcript and a one-to-one renumbering in each request.
+func sameSpeakerTurns(segments, turns []Segment) bool {
+	if len(segments) != len(turns) {
+		return false
+	}
+	type voice struct {
+		chunk int
+		id    string
+	}
+	starts := map[time.Duration]bool{}
+	forward, reverse := map[voice]string{}, map[voice]string{}
+	supported := map[voice]bool{}
+	for i, s := range segments {
+		old := turns[i]
+		if !s.Final || !old.Final || s.Text != old.Text || strings.TrimSpace(s.Text) == "" ||
+			s.Start != old.Start || s.End != old.End || s.Start < 0 || s.End <= s.Start || starts[s.Start] {
+			return false
+		}
+		starts[s.Start] = true
+		if s.Speaker == "" && old.Speaker == "" {
+			continue
+		}
+		if speakerNumber(s.Speaker) == 0 || speakerNumber(old.Speaker) == 0 {
+			return false
+		}
+		from, to := voice{s.mtdChunk, s.Speaker}, voice{s.mtdChunk, old.Speaker}
+		if prior := forward[from]; prior != "" && prior != old.Speaker {
+			return false
+		}
+		if current := reverse[to]; current != "" && current != s.Speaker {
+			return false
+		}
+		forward[from], reverse[to] = old.Speaker, s.Speaker
+		// Summing overlapping replies can count the same audio twice.
+		if s.End-s.Start >= minSpeakerMatch {
+			supported[from] = true
+		}
+	}
+	return len(supported) == len(forward)
 }
 
 func matchedSpeakers(segments, turns []Segment, global map[string]string) map[string]string {

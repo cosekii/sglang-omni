@@ -2,6 +2,7 @@ package meeting
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
 	"testing"
 	"time"
@@ -102,6 +103,83 @@ func TestReprocessDoesNotReuseAnOrphanedName(t *testing.T) {
 	saved, rows, err := cfg.Store.Meeting(ctx, mt.ID)
 	if err != nil || len(rows) != 1 || rows[0].Speaker == "" || speakerNames(saved.Speakers)[rows[0].Speaker] != "" {
 		t.Fatalf("new voice inherited an old name: rows=%+v names=%s err=%v", rows, saved.Speakers, err)
+	}
+}
+
+func TestReprocessKeepsNamesOnIdenticalOverlappingTurns(t *testing.T) {
+	ctx, cfg, repo, mt, _ := overlapFixture(t, 2, 4, []string{"local", "local"}, nil)
+	cfg.Privacy = func() settings.Privacy { return settings.Privacy{KeepHistory: true, KeepAudio: true} }
+	cfg.Settings = func() settings.Meeting { return settings.Meeting{Speakers: true} }
+	result := asr.Result{Segments: []asr.SpeakerSegment{
+		{Speaker: "S02", End: 3 * time.Second, Text: "question"},
+		{Speaker: "S01", Start: 2 * time.Second, End: 4 * time.Second, Text: "reply"},
+	}}
+	d := &seqDiarizer{results: []asr.Result{result, result}}
+	cfg.Diarizer = func(context.Context) (asr.Diarizer, error) { return d, nil }
+	original := []store.MeetingSegment{
+		{MeetingSeq: mt.Seq, Source: store.SegmentSystem, Speaker: "s7", EndMS: 3000, Text: "question", Final: true},
+		{MeetingSeq: mt.Seq, Idx: 1, Source: store.SegmentSystem, Speaker: "s8", StartMS: 2000, EndMS: 4000, Text: "reply", Final: true},
+	}
+	if err := repo.AppendSegments(ctx, mt.Seq, original); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(cfg)
+	names := map[string]string{"s7": "Ann", "s8": "Bob"}
+	if err := m.RenameSpeakers(ctx, mt.ID, names); err != nil {
+		t.Fatal(err)
+	}
+	for pass := range 2 {
+		if err := m.Reprocess(ctx, mt.ID); err != nil {
+			t.Fatal(err)
+		}
+		saved, rows, err := repo.Meeting(ctx, mt.ID)
+		got := labeledSystemTrack(rows)
+		if err != nil || len(got) != len(original) || !maps.Equal(speakerNames(saved.Speakers), names) {
+			t.Fatalf("rows=%+v names=%s err=%v", rows, saved.Speakers, err)
+		}
+		for i, s := range got {
+			want := original[i]
+			if s.Speaker != want.Speaker || s.Text != want.Text || s.Start.Milliseconds() != want.StartMS || s.End.Milliseconds() != want.EndMS {
+				t.Errorf("pass %d: got %+v, want %+v", pass, s, want)
+			}
+		}
+	}
+}
+
+func TestReplayDoesNotResolveAmbiguousOverlaps(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func([]Segment, []store.MeetingSegment)
+	}{
+		{"changed words", func(s []Segment, _ []store.MeetingSegment) { s[0].Text += "?" }},
+		{"shifted", func(s []Segment, _ []store.MeetingSegment) { s[0].End += time.Millisecond }},
+		{"same start", func(s []Segment, old []store.MeetingSegment) { s[1].Start, old[1].StartMS = 0, 0 }},
+		{"merged", func(s []Segment, _ []store.MeetingSegment) { s[1].Speaker = s[0].Speaker }},
+		{"split", func(s []Segment, _ []store.MeetingSegment) { s[2].Speaker = "s3" }},
+		{"unfinished", func(_ []Segment, old []store.MeetingSegment) { old[0].Final = false }},
+		{"repeated short reply", func(s []Segment, old []store.MeetingSegment) {
+			s[0].End, old[0].EndMS = 300*time.Millisecond, 300
+			s[2].Start, old[2].StartMS = 10*time.Millisecond, 10
+			s[2].End, old[2].EndMS = 310*time.Millisecond, 310
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			old := []store.MeetingSegment{
+				{Source: store.SegmentSystem, Speaker: "s7", EndMS: 1000, Text: "one", Final: true},
+				{Source: store.SegmentSystem, Speaker: "s8", StartMS: 200, EndMS: 2000, Text: "two", Final: true},
+				{Source: store.SegmentSystem, Speaker: "s7", StartMS: 1200, EndMS: 3000, Text: "three", Final: true},
+			}
+			s := labeledSystemTrack(old)
+			s[0].Speaker, s[1].Speaker, s[2].Speaker = "s1", "s2", "s1"
+			tc.edit(s, old)
+			names := map[string]string{"s7": "Ann", "s8": "Bob"}
+			keepLiveSpeakers(s, SourceSystem, old, names)
+			for _, line := range s {
+				if names[line.Speaker] != "" {
+					t.Errorf("ambiguous turn inherited %s", line.Speaker)
+				}
+			}
+		})
 	}
 }
 
