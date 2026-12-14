@@ -1,6 +1,7 @@
 package meeting
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -159,14 +160,34 @@ func sameSpeakerTurns(segments, turns []Segment) bool {
 	return len(supported) == len(forward)
 }
 
+// Count overlapping captions once per voice without changing the original handoffs.
+func speakerVoteStarts(track []Segment) []time.Duration {
+	order := make([]int, len(track))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, func(i, j int) int {
+		return cmp.Compare(track[i].Start, track[j].Start)
+	})
+	starts := make([]time.Duration, len(track))
+	covered := map[string]time.Duration{}
+	for _, i := range order {
+		s := track[i]
+		starts[i] = max(s.Start, covered[s.Speaker])
+		covered[s.Speaker] = max(covered[s.Speaker], s.End)
+	}
+	return starts
+}
+
 func matchedSpeakers(segments, turns []Segment, global map[string]string) map[string]string {
+	finalStarts, oldStarts := speakerVoteStarts(segments), speakerVoteStarts(turns)
 	votes := map[string]map[string]time.Duration{}
 	totals := map[string]time.Duration{}
 	for i, seg := range segments {
 		if seg.End <= seg.Start || seg.Speaker == "" {
 			continue
 		}
-		totals[seg.Speaker] += seg.End - seg.Start
+		totals[seg.Speaker] += max(0, seg.End-finalStarts[i])
 		if votes[seg.Speaker] == nil {
 			votes[seg.Speaker] = map[string]time.Duration{}
 		}
@@ -185,7 +206,9 @@ func matchedSpeakers(segments, turns []Segment, global map[string]string) map[st
 					continue
 				}
 			}
-			votes[seg.Speaker][turn.Speaker] += overlap
+			// Even a fully duplicated row must still expose a competing speaker.
+			distinct := min(seg.End, turn.End) - max(finalStarts[i], oldStarts[j])
+			votes[seg.Speaker][turn.Speaker] += max(0, distinct)
 		}
 	}
 	aliases := map[string]string{}

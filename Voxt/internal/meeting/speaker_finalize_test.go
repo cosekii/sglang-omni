@@ -146,6 +146,36 @@ func TestReprocessKeepsNamesOnIdenticalOverlappingTurns(t *testing.T) {
 	}
 }
 
+func TestSpeakerMatchCountsDistinctAudio(t *testing.T) {
+	turn := func(start, end time.Duration) Segment {
+		return Segment{Speaker: "s1", Start: start * time.Millisecond, End: end * time.Millisecond}
+	}
+	for _, tc := range []struct {
+		name       string
+		final, old []Segment
+		global     bool
+		want       string
+	}{
+		{"short repeat", []Segment{turn(0, 300), turn(10, 310)}, []Segment{turn(0, 310)}, false, ""},
+		{"saved overlap", []Segment{turn(0, 1000)}, []Segment{turn(0, 450), turn(50, 500)}, false, ""},
+		{"local half", []Segment{turn(0, 1000)}, []Segment{turn(0, 400), turn(100, 500)}, true, ""},
+		{"repeated known", []Segment{turn(0, 1000), turn(0, 600)}, []Segment{turn(0, 700)}, false, ""},
+		{"repeated unknown", []Segment{turn(0, 1000), turn(800, 1000)}, []Segment{turn(0, 800)}, false, "s1"},
+		{"out of order", []Segment{turn(200, 500), turn(0, 300)}, []Segment{turn(0, 500)}, false, "s1"},
+		{"disjoint", []Segment{turn(0, 250), turn(750, 1000)}, []Segment{turn(0, 1000)}, false, "s1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var global map[string]string
+			if tc.global {
+				global = map[string]string{"s1": "s1"}
+			}
+			if got := matchedSpeakers(tc.final, tc.old, global)["s1"]; got != tc.want {
+				t.Fatalf("matched %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestReplayDoesNotResolveAmbiguousOverlaps(t *testing.T) {
 	for _, tc := range []struct {
 		name string
