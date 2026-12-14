@@ -114,6 +114,35 @@ func TestConflictingFinalSpeakersCannotInheritOneName(t *testing.T) {
 	}
 }
 
+func TestReusedNumberNeedsEvidenceInEachChunk(t *testing.T) {
+	names := map[string]string{"s7": "Pat", "s8": "Reserved"}
+	for _, tc := range []struct {
+		knownMS int64
+		want    string
+	}{
+		{0, "s9"},    // the first chunk alone covers 90% of the meeting
+		{499, "s9"},  // too short to confirm
+		{750, "s7"},  // sparse locally, corroborated across both chunks
+		{1000, "s7"}, // unchanged numbering
+	} {
+		old := []store.MeetingSegment{{Source: store.SegmentSystem, Speaker: "s7", EndMS: 9000, Final: true}}
+		if tc.knownMS > 0 {
+			old = append(old, store.MeetingSegment{
+				Source: store.SegmentSystem, Speaker: "s7", StartMS: 120000, EndMS: 120000 + tc.knownMS, Final: true,
+			})
+		}
+		final := []Segment{
+			{Speaker: "s1", End: 9 * time.Second},
+			{Speaker: "s1", mtdChunk: 1, Start: 120 * time.Second, End: 121 * time.Second},
+			{Text: "unlabeled fallback", Start: 238 * time.Second, End: 245 * time.Second},
+		}
+		keepLiveSpeakers(final, SourceSystem, old, names)
+		if final[0].Speaker != "s7" || final[1].Speaker != tc.want || final[2].Speaker != "" {
+			t.Errorf("%d ms local evidence: %+v", tc.knownMS, final)
+		}
+	}
+}
+
 func TestMissingSpeakerLabelsRequireOneCoveringTurn(t *testing.T) {
 	live := []store.MeetingSegment{
 		{Idx: 0, Source: store.SegmentMic, EndMS: 1000},

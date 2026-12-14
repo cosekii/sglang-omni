@@ -327,7 +327,7 @@ func diarizeTrack(ctx context.Context, src Source, d asr.Diarizer, req asr.FileR
 				speaker = anchored
 			}
 			out = append(out, Segment{
-				ID: core.NewID(time.Now()), Source: src, Speaker: speaker,
+				ID: core.NewID(time.Now()), Source: src, Speaker: speaker, mtdChunk: i,
 				Start: start, End: end, Text: text, Final: true,
 			})
 			prevText = text

@@ -76,6 +76,42 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 		}
 		return
 	}
+	// A reused MOSS number is not evidence for a name in another chunk.
+	var global map[string]string
+	if slices.ContainsFunc(segments, func(s Segment) bool { return s.mtdChunk != segments[0].mtdChunk }) {
+		global = matchedSpeakers(segments, turns, nil)
+	}
+	anonymous := map[string]string{}
+	for len(segments) > 0 {
+		n := 1
+		for n < len(segments) && segments[n].mtdChunk == segments[0].mtdChunk {
+			n++
+		}
+		chunk := segments[:n]
+		segments = segments[n:]
+		aliases := matchedSpeakers(chunk, turns, global)
+		for i, seg := range chunk {
+			if seg.Speaker == "" {
+				continue
+			}
+			if old := aliases[seg.Speaker]; old != "" {
+				chunk[i].Speaker = old
+				continue
+			}
+			// A prior pass may have dropped the last row bearing a saved name.
+			for anonymous[seg.Speaker] == "" {
+				highest++
+				next := "s" + strconv.Itoa(highest)
+				if _, reserved := names[next]; !reserved {
+					anonymous[seg.Speaker] = next
+				}
+			}
+			chunk[i].Speaker = anonymous[seg.Speaker]
+		}
+	}
+}
+
+func matchedSpeakers(segments, turns []Segment, global map[string]string) map[string]string {
 	votes := map[string]map[string]time.Duration{}
 	totals := map[string]time.Duration{}
 	for i, seg := range segments {
@@ -108,7 +144,9 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 	claims := map[string]int{}
 	for id, total := range totals {
 		for old, overlap := range votes[id] {
-			if overlap >= minSpeakerMatch && overlap*5 >= total*4 && len(votes[id]) == 1 {
+			// Sparse captions may meet the coverage threshold over the whole
+			// meeting. Still require a unique, corroborating local vote.
+			if overlap >= minSpeakerMatch && len(votes[id]) == 1 && (overlap*5 >= total*4 || global[id] == old) {
 				aliases[id] = old
 				claims[old]++
 			}
@@ -120,24 +158,7 @@ func keepLiveSpeakers(segments []Segment, source Source, live []store.MeetingSeg
 			delete(aliases, id)
 		}
 	}
-	for i := range segments {
-		id := segments[i].Speaker
-		if id == "" {
-			continue
-		}
-		if aliases[id] == "" {
-			// A prior pass may have dropped the last row bearing a saved name.
-			for {
-				highest++
-				next := "s" + strconv.Itoa(highest)
-				if _, reserved := names[next]; !reserved {
-					aliases[id] = next
-					break
-				}
-			}
-		}
-		segments[i].Speaker = aliases[id]
-	}
+	return aliases
 }
 
 // A turn boundary or overlapping voices leave the line anonymous.
