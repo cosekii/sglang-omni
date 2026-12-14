@@ -129,7 +129,7 @@ func TestDiarizeTrackAnchorsRenumberedSpeaker(t *testing.T) {
 }
 
 func TestAnchorSpeakersSkipsPunctuationHistory(t *testing.T) {
-	tail := []labeledLine{{words: echoWords("..."), speaker: "s2"}}
+	tail := []labeledLine{{words: echoWords("..."), speaker: "s2", end: time.Second}}
 	parts := []asr.SpeakerSegment{{End: time.Second, Speaker: "S01", Text: "你好"}}
 	if anchors := anchorSpeakers(parts, 0, time.Second, tail); len(anchors) != 0 {
 		t.Fatalf("punctuation anchored an unrelated speaker: %v", anchors)
@@ -169,12 +169,55 @@ func TestDiarizeTrackKeepsDisplacedVoiceDistinct(t *testing.T) {
 	}
 }
 
+func TestDiarizeTrackAnchorsOnlyTheRepeatedAudio(t *testing.T) {
+	const ms = time.Millisecond
+	// The next request starts at 118.88 s and repeats [119, 119.5).
+	for _, tc := range []struct {
+		name       string
+		start, end time.Duration
+		another    bool
+		want       string
+	}{
+		{"earlier in the meeting", 10 * time.Second, 11 * time.Second, false, "s1"},
+		{"touches start", 118900 * ms, 119000 * ms, false, "s1"},
+		{"touches end", 119500 * ms, 120000 * ms, false, "s1"},
+		{"clipped prefix", 118900 * ms, 119300 * ms, false, "s2"},
+		{"old match and actual repeat", 10 * time.Second, 11 * time.Second, true, "s3"},
+		{"two speakers overlap", 119000 * ms, 119500 * ms, true, "s4"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prior := []asr.SpeakerSegment{
+				{Speaker: "S02", Start: tc.start, End: tc.end, Text: "sounds good to me"},
+			}
+			if tc.another {
+				prior = append(prior, asr.SpeakerSegment{Speaker: "S03", Start: 119 * time.Second, End: 120 * time.Second, Text: "sounds good"})
+			}
+			d := &seqDiarizer{results: []asr.Result{
+				{Segments: prior},
+				{Segments: []asr.SpeakerSegment{
+					{Speaker: "S01", Start: 120 * ms, End: 620 * ms, Text: "sounds good"},
+					{Speaker: "S01", Start: 2 * time.Second, End: 3 * time.Second, Text: "next steps"},
+				}},
+			}}
+			rate := asr.SampleRate
+			segs, err := diarizeTrack(context.Background(), SourceSystem, d, asr.FileRequest{}, rate,
+				make([]byte, rate*130*2), []vad.Segment{{End: rate * 130}}, nil)
+			if err != nil || len(segs) != len(prior)+1 {
+				t.Fatalf("got %d segments: %v", len(segs), err)
+			}
+			if last := segs[len(prior)]; last.Speaker != tc.want || last.Text != "next steps" || last.Start != 120880*ms {
+				t.Fatalf("got %+v, want %s at 120.88s", last, tc.want)
+			}
+		})
+	}
+}
+
 func TestSpeakerAnchorsRequireOneToOneEvidence(t *testing.T) {
 	tail := []labeledLine{
-		{words: echoWords("first line"), speaker: "s1"},
-		{words: echoWords("second line"), speaker: "s2"},
-		{words: echoWords("sounds good"), speaker: "s1"},
-		{words: echoWords("sounds good"), speaker: "s2"},
+		{words: echoWords("first line"), speaker: "s1", end: time.Second},
+		{words: echoWords("second line"), speaker: "s2", end: time.Second},
+		{words: echoWords("sounds good"), speaker: "s1", end: time.Second},
+		{words: echoWords("sounds good"), speaker: "s2", end: time.Second},
 	}
 	for _, tc := range []struct {
 		name, second, words, firstID, secondID string
