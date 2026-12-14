@@ -107,18 +107,29 @@ func TestReprocessDoesNotReuseAnOrphanedName(t *testing.T) {
 }
 
 func TestReprocessKeepsNamesOnIdenticalOverlappingTurns(t *testing.T) {
+	t.Run("whole milliseconds", func(t *testing.T) {
+		checkOverlappingReplay(t, 2*time.Second, 2000)
+	})
+	t.Run("native fractional timestamp", func(t *testing.T) {
+		// The native decoder's 2.01 seconds converts to 2,009,999,999 ns.
+		seconds := 2.01
+		checkOverlappingReplay(t, time.Duration(seconds*float64(time.Second)), 2009)
+	})
+}
+
+func checkOverlappingReplay(t *testing.T, replyStart time.Duration, savedMS int64) {
 	ctx, cfg, repo, mt, _ := overlapFixture(t, 2, 4, []string{"local", "local"}, nil)
 	cfg.Privacy = func() settings.Privacy { return settings.Privacy{KeepHistory: true, KeepAudio: true} }
 	cfg.Settings = func() settings.Meeting { return settings.Meeting{Speakers: true} }
 	result := asr.Result{Segments: []asr.SpeakerSegment{
 		{Speaker: "S02", End: 3 * time.Second, Text: "question"},
-		{Speaker: "S01", Start: 2 * time.Second, End: 4 * time.Second, Text: "reply"},
+		{Speaker: "S01", Start: replyStart, End: 4 * time.Second, Text: "reply"},
 	}}
 	d := &seqDiarizer{results: []asr.Result{result, result}}
 	cfg.Diarizer = func(context.Context) (asr.Diarizer, error) { return d, nil }
 	original := []store.MeetingSegment{
 		{MeetingSeq: mt.Seq, Source: store.SegmentSystem, Speaker: "s7", EndMS: 3000, Text: "question", Final: true},
-		{MeetingSeq: mt.Seq, Idx: 1, Source: store.SegmentSystem, Speaker: "s8", StartMS: 2000, EndMS: 4000, Text: "reply", Final: true},
+		{MeetingSeq: mt.Seq, Idx: 1, Source: store.SegmentSystem, Speaker: "s8", StartMS: savedMS, EndMS: 4000, Text: "reply", Final: true},
 	}
 	if err := repo.AppendSegments(ctx, mt.Seq, original); err != nil {
 		t.Fatal(err)
@@ -183,7 +194,13 @@ func TestReplayDoesNotResolveAmbiguousOverlaps(t *testing.T) {
 	}{
 		{"changed words", func(s []Segment, _ []store.MeetingSegment) { s[0].Text += "?" }},
 		{"shifted", func(s []Segment, _ []store.MeetingSegment) { s[0].End += time.Millisecond }},
+		{"previous millisecond", func(s []Segment, _ []store.MeetingSegment) { s[0].End -= time.Nanosecond }},
 		{"same start", func(s []Segment, old []store.MeetingSegment) { s[1].Start, old[1].StartMS = 0, 0 }},
+		{"same stored start", func(s []Segment, old []store.MeetingSegment) { s[1].Start, old[1].StartMS = time.Nanosecond, 0 }},
+		{"shorter than stored", func(s []Segment, old []store.MeetingSegment) {
+			s[1].Start = 200*time.Millisecond + time.Nanosecond
+			s[1].End, old[1].EndMS = 700*time.Millisecond, 700
+		}},
 		{"merged", func(s []Segment, _ []store.MeetingSegment) { s[1].Speaker = s[0].Speaker }},
 		{"split", func(s []Segment, _ []store.MeetingSegment) { s[2].Speaker = "s3" }},
 		{"unfinished", func(_ []Segment, old []store.MeetingSegment) { old[0].Final = false }},

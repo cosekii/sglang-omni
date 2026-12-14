@@ -167,11 +167,13 @@ func sameSpeakerTurns(segments, turns []Segment) bool {
 	supported := map[voice]bool{}
 	for i, s := range segments {
 		old := turns[i]
+		// segmentToStore drops sub-millisecond fractions from decoder times.
 		if !s.Final || !old.Final || s.Text != old.Text || strings.TrimSpace(s.Text) == "" ||
-			s.Start != old.Start || s.End != old.End || s.Start < 0 || s.End <= s.Start || starts[s.Start] {
+			s.Start < 0 || old.End <= old.Start || starts[old.Start] ||
+			s.Start.Truncate(time.Millisecond) != old.Start || s.End.Truncate(time.Millisecond) != old.End {
 			return false
 		}
-		starts[s.Start] = true
+		starts[old.Start] = true
 		if s.Speaker == "" && old.Speaker == "" {
 			continue
 		}
