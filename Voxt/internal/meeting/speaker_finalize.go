@@ -7,8 +7,42 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sgl-project/sglang-omni/Voxt/internal/asr"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/store"
 )
+
+// An anchor S01 → s2 displaces S02, but does not prove S02 was the old s1.
+func separateSpeakerAnchors(parts []asr.SpeakerSegment, anchors map[string]string, used map[string]bool) {
+	if len(anchors) == 0 {
+		return
+	}
+	claims := map[string]int{}
+	for _, prior := range anchors {
+		claims[prior]++
+	}
+	for _, part := range parts {
+		used[mtdSpeaker(part.Speaker)] = true
+	}
+	next := 1
+	for _, part := range parts {
+		local := mtdSpeaker(part.Speaker)
+		if local == "" {
+			continue
+		}
+		if prior, ok := anchors[local]; ok {
+			if prior != "" && claims[prior] <= 1 {
+				continue
+			}
+		} else if claims[local] == 0 {
+			continue
+		}
+		for used["s"+strconv.Itoa(next)] {
+			next++
+		}
+		anchors[local] = "s" + strconv.Itoa(next)
+		used[anchors[local]] = true
+	}
+}
 
 // Keep the entire remote transcript, including unnamed rows, for echo removal.
 func labeledSystemTrack(rows []store.MeetingSegment) []Segment {

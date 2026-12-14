@@ -136,6 +136,72 @@ func TestAnchorSpeakersSkipsPunctuationHistory(t *testing.T) {
 	}
 }
 
+func TestDiarizeTrackKeepsDisplacedVoiceDistinct(t *testing.T) {
+	d := &seqDiarizer{results: []asr.Result{
+		{Segments: []asr.SpeakerSegment{
+			{End: time.Second, Speaker: "S01", Text: "first speaker"},
+			{Start: 119 * time.Second, End: 120 * time.Second, Speaker: "S02", Text: "review tomorrow"},
+		}},
+		{Segments: []asr.SpeakerSegment{
+			{End: time.Second, Speaker: "S01", Text: "review tomorrow"},
+			{Start: 2 * time.Second, End: 3 * time.Second, Speaker: "S02", Text: "what time"},
+			{Start: 4 * time.Second, End: 5 * time.Second, Speaker: "S01", Text: "at nine"},
+			{Start: 6 * time.Second, End: 7 * time.Second, Speaker: "S03", Text: "sounds good"},
+			{Start: 8 * time.Second, End: 9 * time.Second, Speaker: "S02", Text: "see you there"},
+		}},
+		{},
+	}}
+	rate := asr.SampleRate
+	segs, err := diarizeTrack(context.Background(), SourceSystem, d, asr.FileRequest{}, rate,
+		make([]byte, rate*300*2), []vad.Segment{{End: rate * 300}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(segs) != 6 || segs[2].Speaker != "s4" || segs[3].Speaker != "s2" ||
+		segs[4].Speaker != "s3" || segs[5].Speaker != "s4" {
+		t.Fatalf("partial anchor merged voices: %+v", segs)
+	}
+	if len(d.requests) != 3 {
+		t.Fatalf("got %d requests, want 3", len(d.requests))
+	}
+	if !strings.Contains(d.requests[2].Prompt, "[S04] what time\n[S02] at nine\n[S03] sounds good\n[S04] see you there") {
+		t.Fatalf("inconsistent carry: %q", d.requests[2].Prompt)
+	}
+}
+
+func TestSpeakerAnchorsRequireOneToOneEvidence(t *testing.T) {
+	tail := []labeledLine{
+		{words: echoWords("first line"), speaker: "s1"},
+		{words: echoWords("second line"), speaker: "s2"},
+		{words: echoWords("sounds good"), speaker: "s1"},
+		{words: echoWords("sounds good"), speaker: "s2"},
+	}
+	for _, tc := range []struct {
+		name, second, words, firstID, secondID string
+	}{
+		{"swap", "S02", "first line", "s2", "s1"},
+		{"same claim", "S02", "second line", "s3", "s4"},
+		{"two prior voices said the same words", "S02", "sounds good", "s2", "s3"},
+		{"conflicting repeats", "S1", "first line", "s3", ""},
+		{"invalid label", "S00", "second line", "s2", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parts := []asr.SpeakerSegment{
+				{Speaker: "S01", End: time.Second, Text: "second line"},
+				{Speaker: tc.second, End: time.Second, Text: tc.words},
+			}
+			if got := anchorSpeakers(parts, time.Second, time.Second, tail); len(got) != 0 {
+				t.Fatalf("matched without audio overlap: %v", got)
+			}
+			anchors := anchorSpeakers(parts, 0, time.Second, tail)
+			separateSpeakerAnchors(parts, anchors, map[string]bool{"s1": true, "s2": true})
+			if anchors["s1"] != tc.firstID || anchors["s2"] != tc.secondID || anchors[""] != "" {
+				t.Fatalf("unexpected mapping: %v", anchors)
+			}
+		})
+	}
+}
+
 // Pauses shorter than a chunk do not start a new MTD request: speech
 // packs into chunks up to the cap, so a pause-rich track's request count
 // follows its length, not its pause count.
