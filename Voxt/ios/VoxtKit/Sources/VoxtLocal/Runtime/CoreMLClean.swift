@@ -11,7 +11,8 @@ import llama
 final class CoreMLClean {
     let decoder: any CleanDecoder
     let vocabModel: OpaquePointer, vocab: OpaquePointer
-    let template: String
+    let template: String  // empty for the 0.8B, which has its own prompt (LinePrompt)
+    private let line: Bool  // the 0.8B: the answer is one line
     let embed: Data
     let reusePrefix: Bool
     let draftK: Int
@@ -29,6 +30,8 @@ final class CoreMLClean {
     init(models: URL, gguf: String, reusePrefix: Bool = false, mode: CoreMLDecoder.Load = .both, draftK: Int = 0,
          loaded: @escaping (Double) -> Void = { _ in }) throws {
         decoder = try Self.decoder(models, mode: mode, loaded: loaded)
+        line = Self.isSmall(models)
+        let draftK = line ? min(draftK, decoder.q - 1) : draftK
         guard draftK == 0 || (draftK < decoder.q && decoder.canVerify) else {
             throw LlamaClean.fail("draftK \(draftK) needs a tokens head and fewer than \(decoder.q) drafts")
         }
@@ -44,17 +47,25 @@ final class CoreMLClean {
         guard embed.count == Int(llama_vocab_n_tokens(vocab)) * decoder.hidden * 2 else {
             throw LlamaClean.fail("embed.f16 has \(embed.count) bytes, want vocab x \(decoder.hidden) float16")
         }
-        guard let t = llama_model_chat_template(m, nil) else { throw LlamaClean.fail("model has no chat template") }
-        template = String(cString: t)
+        if line { template = "" } else {
+            guard let t = llama_model_chat_template(m, nil) else { throw LlamaClean.fail("model has no chat template") }
+            template = String(cString: t)
+        }
         self.reusePrefix = reusePrefix
     }
 
     deinit { llama_model_free(vocabModel) }
 
+    /// The 0.8B's chunks are named chunk_L<a>-<b>, the 4B's chunk_<a>-<b>.
+    static func isSmall(_ models: URL) -> Bool {
+        ((try? FileManager.default.contentsOfDirectory(atPath: models.path)) ?? []).contains { $0.hasPrefix("chunk_L") }
+    }
+
     /// Core AI (iOS 27) when the folder holds its packages, else Core ML.
     private static func decoder(_ models: URL, mode: CoreMLDecoder.Load, loaded: @escaping (Double) -> Void) throws -> any CleanDecoder {
         if FileManager.default.fileExists(atPath: models.appendingPathComponent("head.aimodel").path) {
             #if canImport(CoreAI)
+            if #available(iOS 27.0, macOS 27.0, *), isSmall(models) { return try CoreAIHybridDecoder(models: models, loaded: loaded) }
             if #available(iOS 27.0, macOS 27.0, *) { return try CoreAIDecoder(models: models, theta: 5_000_000, loaded: loaded) }
             #endif
             throw LlamaClean.fail("these models need iOS 27")
@@ -68,18 +79,19 @@ final class CoreMLClean {
     func selfCheck(once folder: URL) throws {
         guard Self.checkedLock.withLock({ !Self.checked.contains(folder.path) }) else { return }
         defer { decoder.reset() }
-        try Self.selfCheck(decoder, LlamaClean.tokenize(vocab, Self.checkText, special: true).map(row))
+        let rows = LlamaClean.tokenize(vocab, line ? LinePrompt.checkText : Self.checkText, special: true).map(row)
+        try line ? Self.selfCheck(decoder, rows, next: LinePrompt.checkNext) : Self.selfCheck(decoder, rows)
         Self.checkedLock.withLock { _ = Self.checked.insert(folder.path) }
     }
-    static func selfCheck(_ decoder: any CleanDecoder, _ rows: [[Float16]]) throws {
+    static func selfCheck(_ decoder: any CleanDecoder, _ rows: [[Float16]], next: [Int] = checkNext) throws {
         let first = 64, last = rows.count - 1
-        guard last == first + checkNext.count - 2 else { throw LlamaClean.fail("the self-check text has \(rows.count) tokens") }
+        guard last == first + next.count - 2 else { throw LlamaClean.fail("the self-check text has \(rows.count) tokens") }
         var got = [try decoder.prefill(rows[..<first], start: 0)]
         for a in stride(from: first, to: last, by: decoder.q) { got += try decoder.verify(rows[a..<min(a + decoder.q, last)], start: a) }
         got.append(try decoder.decode(rows[last], pos: last))
-        let wrong = zip(got, checkNext).filter { $1 >= 0 && $0 != $1 }.count
+        let wrong = zip(got, next).filter { $1 >= 0 && $0 != $1 }.count
         CoreMLDecoder.trace?("self-check \(wrong) wrong")
-        guard wrong <= 8 else { throw LlamaClean.fail("the compiled clean-up model gives wrong answers (\(wrong) of 46)") }
+        guard wrong <= 8 else { throw LlamaClean.fail("the compiled clean-up model gives wrong answers (\(wrong) of \(next.filter { $0 >= 0 }.count))") }
     }
     private static let checkedLock = NSLock()
     nonisolated(unsafe) private static var checked: Set<String> = []
@@ -113,21 +125,25 @@ final class CoreMLClean {
     }
 
     private func run(system: String, user: String, maxTokens: Int, cancelled: () -> Bool) throws -> LlamaClean.Result {
-        let toks = LlamaClean.tokenize(vocab, try LlamaClean.chat(template: template, system: system, user: user), special: true)
+        let own = line ? LinePrompt.make(user) : nil
+        let maxTokens = own.map { min(maxTokens, LinePrompt.limit(LlamaClean.tokenize(vocab, $0.transcript, special: false).count)) } ?? maxTokens
+        let fixed = try own.map { LlamaClean.tokenize(vocab, $0.fixed, special: false) } ?? LlamaClean.fixedPrompt(vocab, template, system)
+        let toks = try own.map { fixed + LlamaClean.tokenize(vocab, $0.last, special: false) }
+            ?? LlamaClean.tokenize(vocab, LlamaClean.chat(template: template, system: system, user: user), special: true)
         let n = toks.count
         guard n > 0, n + maxTokens <= decoder.maxLen else {
             throw LlamaClean.TooLong(promptTokens: n, maxTokens: maxTokens, capacity: decoder.maxLen)
         }
-        let fixed = try LlamaClean.fixedPrompt(vocab, template, system)
-        let p = !reusePrefix ? 0 : sameRecording ? LlamaClean.reusable(cached: cached, toks: toks, fixed: toks)
+        // The 0.8B's recurrent state steps back only to the end of its fixed prompt.
+        let p = !reusePrefix ? 0 : sameRecording && !line ? LlamaClean.reusable(cached: cached, toks: toks, fixed: toks)
                                                   : LlamaClean.reusable(cached: cached, toks: toks, fixed: fixed)
         cached = Array(toks[..<p])
         if cancelled() { throw LlamaClean.Cancelled() }
         let t0 = Date()
-        let src = draftK > 0 ? LlamaClean.tokenize(vocab, user, special: false) : []
+        let src = draftK > 0 ? LlamaClean.tokenize(vocab, own.map { " " + $0.transcript } ?? user, special: false) : []
         let rest = toks[p...], lastRows = (rest.count - 1) % decoder.q + 1  // rows in the last prefill call
         var cand: [llama_token] = []
-        if tailDraft > 0 && draftK > 0 {
+        if tailDraft > 0 && draftK > 0 && !line {
             let tag = LlamaClean.tokenize(vocab, "<output>\n", special: false)
             cand = tag
             if tailDraft > 1, let i = src.firstIndex(of: tag.last!) { cand += src[(i + 1)...] }  // transcript after "<input>\n"
@@ -141,12 +157,12 @@ final class CoreMLClean {
             if rest.count > lastRows { _ = try decoder.prefill(rest.dropLast(lastRows).map(row)[...], start: p) }
             let got = try decoder.verify((rest.suffix(lastRows) + cand).map(row)[...], start: p + rest.count - lastRows).map { llama_token($0) }
             next = got[lastRows - 1]
-            while head.count < cand.count && next == cand[head.count] && !llama_vocab_is_eog(vocab, next) { head.append(next); next = got[lastRows - 1 + head.count] }
+            while head.count < cand.count && next == cand[head.count] && !ends(next) { head.append(next); next = got[lastRows - 1 + head.count] }
             cached = toks + head  // the KV of rejected candidates is overwritten later
         }
         let t1 = Date()
         var out: [llama_token] = head, steps = 0, drafted = 0, accepted = 0, cursor = -1, fromEarly = false, earlyOK = true
-        while !llama_vocab_is_eog(vocab, next) && out.count < maxTokens {
+        while !ends(next) && out.count < maxTokens {
             out.append(next)
             if cancelled() { throw LlamaClean.Cancelled() }
             let pos = cached.count
@@ -169,19 +185,25 @@ final class CoreMLClean {
             let got = try decoder.verify(toks.map(row)[...], start: pos).map { llama_token($0) }
             var m = 0  // accepted drafts: got[m] is the greedy token after toks[...m]
             next = got[0]
-            while m < d.count && next == d[m] && !llama_vocab_is_eog(vocab, next) { m += 1; next = got[m] }
+            while m < d.count && next == d[m] && !ends(next) { m += 1; next = got[m] }
             drafted += d.count; accepted += m
             if m > 0 && !fromEarly { cursor = at + m - 1 }
             earlyOK = !fromEarly || m > 0  // an early draft rejected outright: draft from the transcript next step
             out += d[..<m]
             cached += toks[...m]  // the KV written for rejected drafts is overwritten by the next call
         }
-        var r = LlamaClean.Result(text: String(decoding: out.flatMap { LlamaClean.piece(vocab, $0) }, as: UTF8.self), promptTokens: n,
+        // The token that ends a line can hold the sentence's last character too.
+        let tail = line && ends(next) ? LlamaClean.piece(vocab, next).prefix { $0 != 10 } : []
+        var r = LlamaClean.Result(text: String(decoding: out.flatMap { LlamaClean.piece(vocab, $0) } + tail, as: UTF8.self), promptTokens: n,
                                   reusedTokens: p, outTokens: out.count, prefillS: t1.timeIntervalSince(t0), decodeS: Date().timeIntervalSince(t1))
-        r.stop = llama_vocab_is_eog(vocab, next) ? .eos : .maxTokens
+        r.stop = ends(next) ? .eos : .maxTokens
         r.ids = out
         r.steps = steps; r.drafted = drafted; r.accepted = accepted
         return r
+    }
+
+    private func ends(_ t: llama_token) -> Bool {
+        llama_vocab_is_eog(vocab, t) || line && LlamaClean.piece(vocab, t).contains(10)
     }
 
     /// The drafts for the next verify: from the early draft when it matches the end of `hist` (suffix matches only, so a

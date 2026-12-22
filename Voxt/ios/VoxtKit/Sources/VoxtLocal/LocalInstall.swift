@@ -473,7 +473,7 @@ public enum LocalInstall {
         let whole = models.allSatisfy { m in ["coremldata.bin", "model.mil", "weights"].allSatisfy { fm.fileExists(atPath: url.appendingPathComponent(m).appendingPathComponent($0).path) } }
         if names.contains("head.aimodel") {
             let packages = names.filter { $0.hasSuffix(".aimodel") }
-            return names.contains("embed.f16") && (try? CoreMLDecoder.spans(in: url, prefix: "chunk_", suffix: ".aimodel", inclusive: true)) != nil
+            return names.contains("embed.f16") && (try? CoreMLDecoder.spans(in: url, prefix: CoreMLClean.isSmall(url) ? "chunk_L" : "chunk_", suffix: ".aimodel", inclusive: true)) != nil
                 && packages.allSatisfy { m in ["main.hash", "main.mlirb", "metadata.json"].allSatisfy { fm.fileExists(atPath: url.appendingPathComponent(m).appendingPathComponent($0).path) } }
                 ? "ready" : "incomplete"
         }
