@@ -25,7 +25,7 @@ final class CoreAIDecoder: CleanDecoder {
         let kvNew: [Buffer]
         let steps: [Step]
     }
-    private struct Step: @unchecked Sendable {
+    struct Step: @unchecked Sendable {
         let function: InferenceFunction
         let inputs: [(String, Buffer)], outputs: [(String, Buffer)]
 
@@ -91,11 +91,11 @@ final class CoreAIDecoder: CleanDecoder {
         headDim = entries[least]!.cos.shape[1]
     }
 
-    private static func isKV(_ n: String) -> Bool { (n.hasPrefix("k") || n.hasPrefix("v")) && Int(n.dropFirst()) != nil }
+    static func isKV(_ n: String) -> Bool { (n.hasPrefix("k") || n.hasPrefix("v")) && Int(n.dropFirst()) != nil }
 
     /// Every function of one package on the Neural Engine. The first load compiles it. iOS may drop a compiled model
     /// and keep its cache entry; its functions then fail to load, so the entry is deleted and compiled again, once.
-    private static func load(_ url: URL) throws -> [String: InferenceFunction] {
+    static func load(_ url: URL) throws -> [String: InferenceFunction] {
         // Not dropped under storage pressure, which breaks a load; gone with the model file.
         let policy = AIModelCache.Policy(purgeConditions: .sourceAssetChangedOrDeleted)
         let options = SpecializationOptions(preferredComputeUnitKind: .neuralEngine)
@@ -175,7 +175,7 @@ final class CoreAIDecoder: CleanDecoder {
     private final class Box<T>: @unchecked Sendable { var result: Result<T, Error>! }
 
     /// The model queue is a plain dispatch queue, so it may wait here for Core AI's async calls.
-    private static func blocking<T>(_ body: @escaping @Sendable () async throws -> T) throws -> T {
+    static func blocking<T>(_ body: @escaping @Sendable () async throws -> T) throws -> T {
         let box = Box<T>(), done = DispatchSemaphore(value: 0)
         Task.detached(priority: .userInitiated) {
             do { box.result = .success(try await body()) } catch { box.result = .failure(error) }
@@ -186,7 +186,7 @@ final class CoreAIDecoder: CleanDecoder {
     }
 
     /// A zeroed float16 tensor in an IOSurface with the layout the function asks for, so no call copies it.
-    private final class Buffer: @unchecked Sendable {
+    final class Buffer: @unchecked Sendable {
         let surface: IOSurface, shape: [Int], strides: [Int]
         var p: UnsafeMutablePointer<Float16> { surface.baseAddress.assumingMemoryBound(to: Float16.self) }
 

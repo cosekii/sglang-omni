@@ -12,7 +12,10 @@ protocol CleanDecoder: AnyObject {
     func decode(_ row: [Float16], pos: Int) throws -> Int
     func verify(_ rows: ArraySlice<[Float16]>, start: Int) throws -> [Int]
     func reset()
+    /// The most rows a `verify` at this position takes in one model call.
+    func room(at start: Int) -> Int
 }
+extension CleanDecoder { func room(at start: Int) -> Int { q } }
 
 // A Qwen3 text decoder on Core ML, split into layer chunks (convert_decoder.py + merge.py, compiled to .mlmodelc):
 //   dec_<a>-<b>.mlmodelc   layers a..<b with functions `prefill` (q tokens) and `decode` (1 token); the chunk that ends
