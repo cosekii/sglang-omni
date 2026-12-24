@@ -1,6 +1,6 @@
 # Temporary: can a hosted macOS runner take screenshots and send clicks and keys?
 name: mac-desktop-probe
-on: push
+on: workflow_dispatch
 permissions: {}
 jobs:
   probe:
