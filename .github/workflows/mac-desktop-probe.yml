@@ -1,0 +1,24 @@
+# Temporary: can a hosted macOS runner take screenshots and send clicks and keys?
+name: mac-desktop-probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          python3 -m venv venv
+          venv/bin/pip -q install pyobjc-framework-Quartz pyobjc-framework-ApplicationServices
+          venv/bin/python probe.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots
