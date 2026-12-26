@@ -173,6 +173,30 @@ private final class InMemoryKeyStore: SyncCapableKeyStore, @unchecked Sendable {
         #expect(model.settings.languageModel.baseURL == "https://my-proxy.example.com/v1")
     }
 
+    /// The feature tour waited behind the import sheet, then covered the alert with the result.
+    @Test func importResultShowsBeforeTheFeatureTour() {
+        let dir = scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(
+            core: FakeCore(),
+            keys: InMemoryKeyStore(),
+            recorder: FakeRecorder(),
+            directory: dir,
+            saveDelay: .zero,
+            defaults: freshDefaults(),
+            microphoneAllowed: { true }
+        )
+        let root = RootView(model: model)
+        model.presentFeatureOnboardingReplay()
+        model.pendingLibrary = Library()
+        #expect(root.activeRootSheet?.id.hasPrefix("library-") == true)
+        model.confirmLibrary()
+        #expect(model.libraryMessage != nil)
+        #expect(root.activeRootSheet == nil)
+        model.libraryMessage = nil
+        #expect(root.activeRootSheet?.id.hasPrefix("onboarding-") == true)
+    }
+
     /// A Mac's personal dictionary is free text, so it never shows in the term count.
     @Test func importSaysThePersonalDictionaryCameToo() {
         let dir = scratchDirectory()
