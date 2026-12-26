@@ -70,7 +70,7 @@ struct LibraryImportSheet: View {
                 .background(theme.colors.groupedCanvas.color)
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 
