@@ -146,6 +146,15 @@ struct LibraryImportSheet: View {
 
                 Divider().overlay(theme.colors.border.color)
 
+                if preview.includesNotes {
+                    previewRow(
+                        icon: "text.book.closed",
+                        title: L("Personal dictionary"),
+                        value: L("Cleanup rules"),
+                        detail: preview.replacesNotes ? L("Replaces the cleanup rules on this iPhone.") : nil
+                    )
+                }
+
                 previewRow(
                     icon: "character.book.closed",
                     title: L("Dictionary & snippets"),
