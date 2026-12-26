@@ -172,4 +172,65 @@ private final class InMemoryKeyStore: SyncCapableKeyStore, @unchecked Sendable {
         #expect(keys.key(KeyAccount.languageModel("openai")) == "sk-existing-secret")
         #expect(model.settings.languageModel.baseURL == "https://my-proxy.example.com/v1")
     }
+
+    /// The feature tour waited behind the import sheet, then covered the alert with the result.
+    @Test func importResultShowsBeforeTheFeatureTour() {
+        let dir = scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(
+            core: FakeCore(),
+            keys: InMemoryKeyStore(),
+            recorder: FakeRecorder(),
+            directory: dir,
+            saveDelay: .zero,
+            defaults: freshDefaults(),
+            microphoneAllowed: { true }
+        )
+        let root = RootView(model: model)
+        model.presentFeatureOnboardingReplay()
+        model.pendingLibrary = Library()
+        #expect(root.activeRootSheet?.id.hasPrefix("library-") == true)
+        model.confirmLibrary()
+        #expect(model.libraryMessage != nil)
+        #expect(root.activeRootSheet == nil)
+        model.libraryMessage = nil
+        #expect(root.activeRootSheet?.id.hasPrefix("onboarding-") == true)
+    }
+
+    /// A Mac's personal dictionary is free text, so it never shows in the term count.
+    @Test func importSaysThePersonalDictionaryCameToo() {
+        let dir = scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = AppModel(
+            core: FakeCore(),
+            keys: InMemoryKeyStore(),
+            recorder: FakeRecorder(),
+            directory: dir,
+            saveDelay: .zero,
+            defaults: freshDefaults(),
+            microphoneAllowed: { true }
+        )
+        let line = L("Your personal dictionary was imported as cleanup rules.")
+
+        var incoming = Library()
+        #expect(!model.libraryPreview(for: incoming).includesNotes)
+        model.pendingLibrary = incoming
+        model.confirmLibrary()
+        #expect(model.libraryMessage?.contains(line) == false)
+
+        incoming.dictionary.notes = "- SGLang, not SG Lang"
+        var preview = model.libraryPreview(for: incoming)
+        #expect(preview.termCount == 0)
+        #expect(preview.includesNotes)
+        #expect(!preview.replacesNotes)
+        model.pendingLibrary = incoming
+        model.confirmLibrary()
+        #expect(model.libraryMessage?.contains(line) == true)
+        #expect(model.settings.dictionary.notes == "- SGLang, not SG Lang")
+
+        #expect(!model.libraryPreview(for: incoming).replacesNotes)
+        incoming.dictionary.notes = "- Voxt"
+        preview = model.libraryPreview(for: incoming)
+        #expect(preview.replacesNotes)
+    }
 }

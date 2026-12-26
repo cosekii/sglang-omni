@@ -67,6 +67,8 @@ public struct Library: Codable, Equatable, Sendable {
 public struct LibraryImport: Equatable, Sendable {
     public var terms = 0
     public var snippets = 0
+    /// The file brought a personal dictionary: free text, so it has no count.
+    public var notes = false
     /// The Mac recognises speech with a model of its own: speech stays as set here.
     public var keptSpeech = false
     /// The Mac's language model needs a sign-in the iPhone has not got: it stays as set here.
@@ -249,7 +251,10 @@ public extension AppSettings {
 
         dictionary.enabled = l.dictionary.enabled
         dictionary.speechContext = filled(l.dictionary.speechContext) ?? dictionary.speechContext
-        dictionary.notes = filled(l.dictionary.notes) ?? dictionary.notes
+        if let notes = filled(l.dictionary.notes) {
+            dictionary.notes = notes
+            result.notes = true
+        }
         for t in l.dictionary.terms ?? [] {
             let key = t.term.trimmingCharacters(in: .whitespaces).lowercased()
             guard !key.isEmpty else { continue }

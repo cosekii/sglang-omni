@@ -523,6 +523,7 @@
 "Performance" = "प्रदर्शन";
 "Permanently reset everything?" = "क्या सब कुछ स्थायी रूप से रीसेट करें?";
 "Personal Automation trigger" = "पर्सनल ऑटोमेशन ट्रिगर";
+"Personal dictionary" = "व्यक्तिगत शब्दकोश";
 "Pipeline" = "पाइपलाइन";
 "Plain text (.txt) — simple readable text." = "सादा टेक्स्ट (.txt) — सरल पठनीय टेक्स्ट।";
 "Play recording" = "रिकॉर्डिंग चलाएँ";
@@ -588,6 +589,7 @@
 "Remove service" = "सेवा हटाएँ";
 "Rename speaker" = "वक्ता का नाम बदलें";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "कार्य आइटम की हर पंक्ति को रिमाइंडर इनबॉक्स में सहेजें।";
+"Replaces the cleanup rules on this iPhone." = "इस iPhone के सुधार नियम बदल दिए जाएँगे।";
 "Replay setup guide" = "सेटअप गाइड फिर चलाएं";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "इसके लिए रिमोट स्पीच सेवा ज़रूरी है। ऑन-डिवाइस मॉडल के साथ Voxt बैकग्राउंड माइक का उपयोग करता है। कीबोर्ड बंद करने या स्क्रीन लॉक करने पर रिकॉर्डिंग रुक जाएगी।";
 "Requires at least %@ free storage to download and compile this model." = "इस मॉडल को डाउनलोड और कंपाइल करने के लिए कम से कम %@ खाली स्टोरेज चाहिए।";
@@ -877,6 +879,7 @@
 "You say" = "आप बोलते हैं";
 "Your existing custom endpoint for a saved API key stays protected and will not be overwritten." = "सहेजी गई API कुंजी के लिए आपका मौजूदा कस्टम एंडपॉइंट सुरक्षित रहेगा और ओवरराइट नहीं होगा।";
 "Your language model stayed as-is because the Mac used a sign-in model." = "आपका भाषा मॉडल वैसा ही रहा क्योंकि Mac साइन-इन मॉडल उपयोग कर रहा था।";
+"Your personal dictionary was imported as cleanup rules." = "आपका व्यक्तिगत शब्दकोश सुधार नियमों के रूप में इम्पोर्ट हो गया।";
 "Your rules" = "आपके नियम";
 "Your speech recognition setting stayed as-is because the Mac used an on-device model." = "आपकी वाक् पहचान सेटिंग वैसी ही रही क्योंकि Mac ऑन-डिवाइस मॉडल उपयोग कर रहा था।";
 "Your transcripts appear here." = "आपके ट्रांसक्रिप्ट यहाँ दिखाई देंगे।";

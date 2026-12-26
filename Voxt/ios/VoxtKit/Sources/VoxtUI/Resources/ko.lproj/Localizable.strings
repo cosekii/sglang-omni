@@ -523,6 +523,7 @@
 "Performance" = "성능";
 "Permanently reset everything?" = "모든 항목을 영구적으로 재설정할까요?";
 "Personal Automation trigger" = "개인화 자동화 트리거";
+"Personal dictionary" = "개인 사전";
 "Pipeline" = "파이프라인";
 "Plain text (.txt) — simple readable text." = "일반 텍스트 (.txt) — 깔끔하고 읽기 쉬운 텍스트.";
 "Play recording" = "녹음 재생";
@@ -588,6 +589,7 @@
 "Remove service" = "서비스 제거";
 "Rename speaker" = "화자 이름 변경";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "실행 항목을 하나씩 반복하여 미리 알림 받은 편지함에 저장합니다.";
+"Replaces the cleanup rules on this iPhone." = "이 iPhone의 다듬기 규칙을 대체합니다.";
 "Replay setup guide" = "설정 가이드 다시 보기";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "원격 음성 인식 서비스가 필요합니다. 온디바이스 모델 사용 시 백그라운드 마이크가 대신 사용됩니다. 키보드를 닫거나 화면을 잠그면 녹음이 중지됩니다.";
 "Requires at least %@ free storage to download and compile this model." = "이 모델을 다운로드하고 컴파일하려면 최소 %@의 여유 저장 공간이 필요합니다.";
@@ -877,6 +879,7 @@
 "You say" = "이렇게 말하면";
 "Your existing custom endpoint for a saved API key stays protected and will not be overwritten." = "저장된 API 키에 설정된 기존 사용자 지정 엔드포인트는 보호되며 덮어쓰이지 않습니다.";
 "Your language model stayed as-is because the Mac used a sign-in model." = "Mac에서 로그인 방식 모델을 사용했기 때문에 언어 모델 설정은 그대로 유지되었습니다.";
+"Your personal dictionary was imported as cleanup rules." = "개인 사전을 다듬기 규칙으로 가져왔습니다.";
 "Your rules" = "사용자 규칙";
 "Your speech recognition setting stayed as-is because the Mac used an on-device model." = "Mac에서 온디바이스 모델을 사용했기 때문에 음성 인식 설정은 그대로 유지되었습니다.";
 "Your transcripts appear here." = "받아쓴 기록이 여기에 표시됩니다.";

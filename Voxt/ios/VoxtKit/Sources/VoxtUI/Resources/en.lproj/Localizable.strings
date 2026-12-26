@@ -523,6 +523,7 @@
 "Performance" = "Performance";
 "Permanently reset everything?" = "Permanently reset everything?";
 "Personal Automation trigger" = "Personal Automation trigger";
+"Personal dictionary" = "Personal dictionary";
 "Pipeline" = "Pipeline";
 "Plain text (.txt) — simple readable text." = "Plain text (.txt) — simple readable text.";
 "Play recording" = "Play recording";
@@ -588,6 +589,7 @@
 "Remove service" = "Remove service";
 "Rename speaker" = "Rename speaker";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "Repeat with each item in Action Items and save to your Reminders inbox.";
+"Replaces the cleanup rules on this iPhone." = "Replaces the cleanup rules on this iPhone.";
 "Replay setup guide" = "Replay setup guide";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording.";
 "Requires at least %@ free storage to download and compile this model." = "Requires at least %@ free storage to download and compile this model.";
@@ -612,6 +614,7 @@
 "Same as default" = "Same as default";
 "The language model removes fillers and false starts and fixes punctuation, without changing what you said." = "The language model removes fillers and false starts and fixes punctuation, without changing what you said.";
 "Translate into" = "Translate into";
+"Your personal dictionary was imported as cleanup rules." = "Your personal dictionary was imported as cleanup rules.";
 "Your rules" = "Your rules";
 "Same as this iPhone" = "Same as this iPhone";
 "Save" = "Save";

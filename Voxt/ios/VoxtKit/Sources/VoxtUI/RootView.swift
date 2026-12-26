@@ -16,7 +16,7 @@ extension EnvironmentValues {
 
 /// The app's three tabs (Voice, History, Settings) plus the first-open Onboarding walkthrough.
 public struct RootView: View {
-    private enum RootModalSheet: Identifiable {
+    enum RootModalSheet: Identifiable {
         case appUpdate(AppUpdateChannelRelease)
         case featureOnboarding([FeatureSpotlightID])
         case libraryImport(Library, String?)
@@ -52,10 +52,11 @@ public struct RootView: View {
         return nil
     }
 
-    private var activeRootSheet: RootModalSheet? {
+    var activeRootSheet: RootModalSheet? {
         if let library = model.pendingLibrary {
             return .libraryImport(library, model.pendingLibraryFilename)
         }
+        if model.libraryMessage != nil { return nil }  // a sheet would cover the alert with the import's result
         if model.showAppUpdateSheet, let release = model.availableAppUpdate {
             return .appUpdate(release)
         }

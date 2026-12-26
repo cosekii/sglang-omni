@@ -3736,6 +3736,8 @@ public final class AppModel: ObservableObject {
         public var speechSkippedNote: String?
         public var termCount: Int
         public var snippetCount: Int
+        public var includesNotes: Bool
+        public var replacesNotes: Bool
         public var totalKeysInFile: Int
         public var newKeysCount: Int
         public var existingKeysPreservedCount: Int
@@ -3795,7 +3797,7 @@ public final class AppModel: ObservableObject {
     /// Builds a structured preview of what importing `library` will change on this device.
     public func libraryPreview(for library: Library) -> LibraryPreview {
         var previewSettings = settings
-        _ = previewSettings.apply(library, hasKey: hasKey)
+        let result = previewSettings.apply(library, hasKey: hasKey)
 
         var llmName: String?
         var llmDetail: String?
@@ -3851,6 +3853,8 @@ public final class AppModel: ObservableObject {
             speechSkippedNote: speechSkipped,
             termCount: library.dictionary.terms?.count ?? 0,
             snippetCount: library.snippets?.count ?? 0,
+            includesNotes: result.notes,
+            replacesNotes: !settings.dictionary.notes.isEmpty && previewSettings.dictionary.notes != settings.dictionary.notes,
             totalKeysInFile: fileKeys.count,
             newKeysCount: newKeys,
             existingKeysPreservedCount: preservedKeys,
@@ -3977,6 +3981,9 @@ public final class AppModel: ObservableObject {
 
     private func libraryImportSummary(_ result: LibraryImport) -> String {
         var lines = [L("Imported settings: %d dictionary terms and %d snippets updated.", result.terms, result.snippets)]
+        if result.notes {
+            lines.append(L("Your personal dictionary was imported as cleanup rules."))
+        }
         if result.keys > 0 {
             if iCloudSyncEnabled {
                 lines.append(L("Saved %d API key(s) to iCloud Keychain. Delete the exported file on your other device when done.", result.keys))

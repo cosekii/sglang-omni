@@ -523,6 +523,7 @@
 "Performance" = "Leistung";
 "Permanently reset everything?" = "Alles dauerhaft zurücksetzen?";
 "Personal Automation trigger" = "Persönliche Automation als Auslöser";
+"Personal dictionary" = "Persönliches Wörterbuch";
 "Pipeline" = "Pipeline";
 "Plain text (.txt) — simple readable text." = "Reiner Text (.txt) – einfacher, gut lesbarer Text.";
 "Play recording" = "Aufnahme abspielen";
@@ -588,6 +589,7 @@
 "Remove service" = "Dienst entfernen";
 "Rename speaker" = "Sprecher umbenennen";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "Für jeden Punkt in Aufgaben eine neue Erinnerung erstellen.";
+"Replaces the cleanup rules on this iPhone." = "Ersetzt die Bereinigungsregeln auf diesem iPhone.";
 "Replay setup guide" = "Einrichtung erneut anzeigen";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "Erfordert einen Remote-Sprachdienst. Bei lokalen Modellen nutzt Voxt stattdessen das Hintergrundmikrofon. Das Schließen der Tastatur oder Sperren des Bildschirms beendet die Aufnahme.";
 "Requires at least %@ free storage to download and compile this model." = "Erfordert mindestens %@ freien Speicher zum Laden und Kompilieren dieses Modells.";
@@ -877,6 +879,7 @@
 "You say" = "Du sagst";
 "Your existing custom endpoint for a saved API key stays protected and will not be overwritten." = "Dein bestehender eigener Endpunkt für einen gesicherten API-Schlüssel bleibt geschützt und wird nicht überschrieben.";
 "Your language model stayed as-is because the Mac used a sign-in model." = "Dein Sprachmodell blieb unverändert, da der Mac ein Anmeldemodell verwendet hat.";
+"Your personal dictionary was imported as cleanup rules." = "Dein persönliches Wörterbuch wurde als Bereinigungsregeln importiert.";
 "Your rules" = "Deine Regeln";
 "Your speech recognition setting stayed as-is because the Mac used an on-device model." = "Deine Spracherkennungseinstellung blieb unverändert, da der Mac ein lokales Modell verwendet hat.";
 "Your transcripts appear here." = "Deine Transkripte erscheinen hier.";

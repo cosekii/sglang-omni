@@ -523,6 +523,7 @@
 "Performance" = "Performances";
 "Permanently reset everything?" = "Tout réinitialiser définitivement ?";
 "Personal Automation trigger" = "Déclencheur d'automatisation personnelle";
+"Personal dictionary" = "Dictionnaire personnel";
 "Pipeline" = "Pipeline";
 "Plain text (.txt) — simple readable text." = "Texte brut (.txt) — texte simple et lisible.";
 "Play recording" = "Écouter l’enregistrement";
@@ -588,6 +589,7 @@
 "Remove service" = "Supprimer le service";
 "Rename speaker" = "Renommer l’intervenant";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "Parcourez chaque action et enregistrez-la dans Rappels.";
+"Replaces the cleanup rules on this iPhone." = "Remplace les règles de correction de cet iPhone.";
 "Replay setup guide" = "Revoir le guide de configuration";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "Nécessite un service vocal à distance. Avec un modèle sur l’appareil, Voxt utilise le micro en arrière-plan. Fermer le clavier ou verrouiller l’écran arrête l’enregistrement.";
 "Requires at least %@ free storage to download and compile this model." = "Requiert au moins %@ d’espace libre pour télécharger et compiler ce modèle.";
@@ -877,6 +879,7 @@
 "You say" = "Vous dites";
 "Your existing custom endpoint for a saved API key stays protected and will not be overwritten." = "Votre point de terminaison personnalisé existant pour une clé API enregistrée reste protégé et ne sera pas écrasé.";
 "Your language model stayed as-is because the Mac used a sign-in model." = "Votre modèle de langage est resté inchangé car le Mac utilisait un modèle avec connexion.";
+"Your personal dictionary was imported as cleanup rules." = "Votre dictionnaire personnel a été importé comme règles de correction.";
 "Your rules" = "Vos règles";
 "Your speech recognition setting stayed as-is because the Mac used an on-device model." = "Votre réglage de reconnaissance vocale est resté inchangé car le Mac utilisait un modèle local.";
 "Your transcripts appear here." = "Vos transcriptions apparaissent ici.";

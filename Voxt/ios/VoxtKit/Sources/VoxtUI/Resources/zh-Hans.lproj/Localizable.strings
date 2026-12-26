@@ -523,6 +523,7 @@
 "Performance" = "性能耗时";
 "Permanently reset everything?" = "最后确认：彻底清零？";
 "Personal Automation trigger" = "创建个人自动化触发器";
+"Personal dictionary" = "个人词典";
 "Pipeline" = "处理流程";
 "Plain text (.txt) — simple readable text." = "纯文本 (.txt) — 简洁易读。";
 "Play recording" = "播放录音";
@@ -588,6 +589,7 @@
 "Remove service" = "移除此服务";
 "Rename speaker" = "重命名说话人";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "遍历上一步的「待办事项」，逐条保存到提醒事项收件箱。";
+"Replaces the cleanup rules on this iPhone." = "会替换这台 iPhone 上现有的校对规则。";
 "Replay setup guide" = "重新打开引导";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "仅支持远程语音识别服务。当前使用本机识别模型时，自动改由主 App 后台收音。收起键盘或锁屏会停止键盘内录音。";
 "Requires at least %@ free storage to download and compile this model." = "至少需要 %@ 可用存储空间才能下载并编译此模型。";
@@ -612,6 +614,7 @@
 "Same as default" = "跟随默认";
 "The language model removes fillers and false starts and fixes punctuation, without changing what you said." = "语言模型会去掉口头禅和说错重来的部分并修正标点，不改变你说的内容。";
 "Translate into" = "翻译成";
+"Your personal dictionary was imported as cleanup rules." = "个人词典已导入，放在「校对规则」里。";
 "Your rules" = "你的规则";
 "Same as this iPhone" = "与这台 iPhone 相同";
 "Save" = "保存";

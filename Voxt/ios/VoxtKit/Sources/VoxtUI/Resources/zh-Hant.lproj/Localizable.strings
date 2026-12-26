@@ -523,6 +523,7 @@
 "Performance" = "效能耗時";
 "Permanently reset everything?" = "確定要永久重設全部資料？";
 "Personal Automation trigger" = "建立個人自動化觸發條件";
+"Personal dictionary" = "個人詞典";
 "Pipeline" = "管線";
 "Plain text (.txt) — simple readable text." = "純文字 (.txt) — 簡潔易讀。";
 "Play recording" = "播放錄音";
@@ -588,6 +589,7 @@
 "Remove service" = "移除此服務";
 "Rename speaker" = "重新命名發言人";
 "Repeat with each item in Action Items and save to your Reminders inbox." = "逐一處理上一步的「待辦事項」，儲存至提醒事項收件匣。";
+"Replaces the cleanup rules on this iPhone." = "會取代這台 iPhone 上現有的校對規則。";
 "Replay setup guide" = "重新開啟引導";
 "Requires a remote speech service. With an on-device speech model, Voxt uses the background mic instead. Closing the keyboard or locking the screen stops in-keyboard recording." = "僅支援遠端語音辨識服務。使用本機辨識模型時，會自動改由主 App 在背景收音。收起鍵盤或鎖定螢幕會停止鍵盤內錄音。";
 "Requires at least %@ free storage to download and compile this model." = "至少需要 %@ 可用儲存空間才能下載並編譯此模型。";
@@ -877,6 +879,7 @@
 "You say" = "您說";
 "Your existing custom endpoint for a saved API key stays protected and will not be overwritten." = "本機已儲存金鑰對應的自訂端點位址已受保護，不會被檔案覆蓋。";
 "Your language model stayed as-is because the Mac used a sign-in model." = "因 Mac 使用登入式語言模型，您的語言模型設定維持不變。";
+"Your personal dictionary was imported as cleanup rules." = "個人詞典已匯入，放在「校對規則」裡。";
 "Your rules" = "您的規則";
 "Your speech recognition setting stayed as-is because the Mac used an on-device model." = "因 Mac 使用本機語音辨識模型，您的語音辨識設定維持不變。";
 "Your transcripts appear here." = "您的轉錄內容會顯示在這裡。";
