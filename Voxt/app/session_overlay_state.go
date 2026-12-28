@@ -29,12 +29,18 @@ func (m *overlayMode) UnmarshalJSON(data []byte) error {
 type sessionOverlayActions interface {
 	skipLLM()
 	stopSession()
+	// cancelSession and switchNext are the pill's × and its mode's icon.
+	cancelSession()
+	switchNext()
 	stopLLM()
 	followUpAnswer(hold string) bool
 	retryAnswer(language string)
 	answerToTask()
 	insertAnswer()
+	addWordFromCard() // opens Dictionary's Add a word
 	copyAnswer()
+	// editAnswer makes text the card's answer; editing: its field is open.
+	editAnswer(text string, editing bool)
 	closeAnswer()
 	switchTaskSession(id string)
 	switchSession(id int)
@@ -45,16 +51,19 @@ type sessionOverlayActions interface {
 	nameSession(id int, name string)
 	noticeAction(action string)
 	toggleLangMenu()
+	togglePillLangMenu() // the bar's, while it records
 	chooseLanguage(code string)
 	toggleThinkMenu()
-	togglePillThinkMenu()
+	toggleResultMenu()
+	resetVoicePlace()
+	saveAnswerNote()
 	chooseThinking(value sessionThinkingValue)
 	// resizeCard follows a press on the answer card's edges, and
 	// endCardResize saves the size when it lets go (wall 145).
 	resizeCard(edges uint8, dx, dy float32)
 	endCardResize()
 	toggleQuote(turn int)
-	copyBubble(block sessionCardBlock)
+	toggleSource()
 	// cardHovered says whether the pointer is over the answer card.
 	cardHovered(on bool)
 	// overlayTranscriptResult shows formatted text in the overlay's WebView
@@ -76,37 +85,13 @@ type sessionOverlayViewState struct {
 	Menu        *sessionMenuViewState   `json:"menu,omitempty"`
 }
 
-type sessionPillViewState struct {
-	Kind         string `json:"kind"`
-	Title        string `json:"title"`
-	WorkingLabel string `json:"working_label"`
-	WaitingLabel string `json:"waiting_label,omitempty"`
-	SceneText    string `json:"scene_text,omitempty"`
-	SceneLabel   string `json:"scene_label,omitempty"`
-	// Quote is the selection the recording goes over, on one line, or
-	// "Selected text" when its text was not read; empty without one.
-	Quote         string                `json:"quote,omitempty"`
-	Session       int                   `json:"session,omitempty"` // its number, in SceneText too
-	LiveText      string                `json:"live_text,omitempty"`
-	ElapsedText   string                `json:"elapsed_text"`
-	ThinkingLabel string                `json:"thinking_label,omitempty"`
-	SkipLabel     string                `json:"skip_label,omitempty"`
-	SkipTooltip   string                `json:"skip_tooltip,omitempty"`
-	Levels        [session.Bars]float64 `json:"levels"`
-	LiveHint      bool                  `json:"live_hint,omitempty"`
-	LivePreview   bool                  `json:"live_preview,omitempty"` // LiveText is livePreview's: drawn dim
-	Heard         bool                  `json:"heard"`
-	Starting      bool                  `json:"starting"`
-	Waiting       string                `json:"waiting"`
-	CanSkip       bool                  `json:"can_skip"`
-	CanThink      bool                  `json:"can_think"`
-}
-
 const (
 	sessionNoticeError   = "error"
 	sessionNoticeWarning = "warning"
 	sessionNoticeSuccess = "success"
 	sessionNoticeInfo    = "info"
+	sessionNoticeQuiet   = "quiet" // nothing was heard
+	sessionNoticeMic     = "mic"
 )
 
 type sessionNoticeViewState struct {
@@ -130,9 +115,13 @@ type sessionOverlayProjectionInput struct {
 	SessionNumber int
 	CanThink      bool
 	ThinkingLabel string
-	Notice        *sessionNotice
-	Card          sessionCardProjectionInput
-	Menu          *sessionMenuProjectionInput
+	// TabHint and LangText are the pill's (sessionPillViewState).
+	TabHint   bool
+	LangText  string
+	CancelTip string
+	Notice    *sessionNotice
+	Card      sessionCardProjectionInput
+	Menu      *sessionMenuProjectionInput
 }
 
 func buildSessionOverlayViewState(translator *i18n.Translator, input sessionOverlayProjectionInput, now time.Time) sessionOverlayViewState {
@@ -170,7 +159,7 @@ func buildSessionPillViewState(translator *i18n.Translator, input sessionOverlay
 	state := sessionPillViewState{
 		Kind:          string(snapshot.Kind),
 		Title:         uitext.KindTitleFor(translator, snapshot.Kind),
-		WorkingLabel:  uitext.WorkingTextFor(translator, snapshot),
+		WorkingLabel:  pillWorkingWord(translator, snapshot),
 		WaitingLabel:  uitext.WaitTextFor(translator, snapshot),
 		SceneText:     sessionMarked(input.SessionNumber, uitext.SceneShort(snapshot)),
 		SceneLabel:    uitext.SceneLabel(snapshot),
@@ -179,22 +168,25 @@ func buildSessionPillViewState(translator *i18n.Translator, input sessionOverlay
 		ThinkingLabel: input.ThinkingLabel,
 		Waiting:       string(snapshot.Waiting),
 		Heard:         !snapshot.HeardAt.IsZero(),
-		Starting:      snapshot.Waiting != session.WaitNone,
-		CanSkip:       canSkip(snapshot, input.Mode),
+		Starting:      snapshot.Waiting != session.WaitNone || snapshot.State == session.Reading,
+		Slow:          pillSlow(snapshot, now),
 		Quote:         pillQuoteFor(translator, snapshot),
+		LangText:      input.LangText,
+		CancelTip:     input.CancelTip,
+		CanSwitch:     snapshot.Switchable && snapshot.State == session.Recording,
 		CanThink:      input.CanThink,
+		CanSkip:       snapshot.State == session.Composing && snapshot.CanSkip,
 	}
 	state.LiveText, state.LiveHint = pillLineFor(translator, snapshot, now)
 	noted := input.PillNoteText != "" && input.PillNoteID == snapshot.ID && snapshot.State == session.Recording
 	state.LivePreview = !state.LiveHint && !noted && livePreview(snapshot)
-	if state.CanSkip {
-		state.SkipLabel = translator.T("Use transcript")
-		state.SkipTooltip = translator.T("Insert the recognised text without waiting for the language model")
-	}
 	if !state.CanThink {
 		state.ThinkingLabel = ""
 	}
 	copySessionLevels(&state.Levels, snapshot.Levels)
+	if input.TabHint {
+		state.TabHint = translator.T("Tab to switch mode")
+	}
 	return state
 }
 
@@ -205,6 +197,10 @@ func buildSessionNoticeViewState(translator *i18n.Translator, notice sessionNoti
 		tone = sessionNoticeSuccess
 	case notice.info:
 		tone = sessionNoticeInfo
+	case notice.quiet:
+		tone = sessionNoticeQuiet
+	case notice.mic:
+		tone = sessionNoticeMic
 	case notice.warn:
 		tone = sessionNoticeWarning
 	}
@@ -216,21 +212,20 @@ func buildSessionNoticeViewState(translator *i18n.Translator, notice sessionNoti
 	}
 }
 
-// pillSessionFor applies the overlay's privacy switch and temporary pill note.
+// pillSessionFor applies the overlay's privacy switch and temporary pill
+// note. The live text ends without its last punctuation: a speech model
+// closes each unfinished phrase, which its next words take back.
 func pillSessionFor(snapshot session.Snapshot, hideLiveText bool, noteID, noteText string) session.Snapshot {
 	if hideLiveText {
 		snapshot.Partial, snapshot.Draft, snapshot.Selection = "", "", ""
+	}
+	if snapshot.State == session.Recording {
+		snapshot.Partial = strings.TrimRight(snapshot.Partial, " \n。．.！!？?，,、；;：:…")
 	}
 	if noteText != "" && noteID == snapshot.ID && snapshot.State == session.Recording {
 		snapshot.Partial = noteText
 	}
 	return snapshot
-}
-
-// canSkip: the pill in mode offers Use transcript (session.Manager's
-// SkipLLM, #3821).
-func canSkip(snapshot session.Snapshot, mode overlayMode) bool {
-	return mode == ovWorking && snapshot.State == session.Composing && snapshot.CanSkip
 }
 
 // pillLineFor is the line under the pill's row: the live text, else (hint)
@@ -261,13 +256,13 @@ func limitNoteFor(translator *i18n.Translator, snapshot session.Snapshot, now ti
 	if snapshot.State != session.Recording {
 		return ""
 	}
-	elapsed := snapshot.Elapsed(now)
+	captured := snapshot.CapturedElapsed(now)
 	switch {
-	case snapshot.MaxLen > 0 && snapshot.MaxLen-elapsed <= time.Minute:
-		return translator.T("The length limit stops the recording in %s", clock(max(0, snapshot.MaxLen-elapsed)))
-	case snapshot.UploadLen > 0 && elapsed >= snapshot.UploadLen:
+	case snapshot.MaxLen > 0 && snapshot.MaxLen-captured <= time.Minute:
+		return translator.T("The length limit stops the recording in %s", clock(max(0, snapshot.MaxLen-captured)))
+	case snapshot.UploadLen > 0 && captured >= snapshot.UploadLen:
 		return translator.T("Over the upload size limit: Voxt sends the recording in pieces")
-	case snapshot.UploadLen > 0 && snapshot.UploadLen-elapsed <= 30*time.Second:
+	case snapshot.UploadLen > 0 && snapshot.UploadLen-captured <= 30*time.Second:
 		return translator.T("Near the upload size limit: Voxt will send the recording in pieces")
 	}
 	return ""
@@ -336,13 +331,17 @@ type sessionPillProjectionKey struct {
 	sessionID, kind, state      string
 	partial, selection, over    string
 	selected                    bool // the start's selection, quoted with over (pillQuoteFor)
+	tabHint                     bool
+	lang                        string
 	waiting                     string
 	sceneText, sceneLabel       string
 	pillNoteID, pillNoteText    string
 	thinkingLabel, locale       string
 	mode                        overlayMode
 	hideLiveText, showTime      bool
-	canSkip, canThink, heard    bool
+	canThink, heard             bool
+	slow                        bool   // the work has run pillSlowAfter
+	cancelTip                   string // the × button's tooltip
 	maxLen, uploadLen           time.Duration
 	elapsedSecond, lengthSecond int
 	lengthNear, uploadNear      bool
@@ -376,6 +375,8 @@ type sessionOverlayProjection struct {
 	stillKey    sessionOverlayStillKey
 	held        sessionOverlayViewState
 	holding     bool
+	// lockedText is the live text lockedID's recording showed last.
+	lockedID, lockedText string
 }
 
 // holdWhileFading keeps the frame the window showed last while it fades
@@ -415,28 +416,29 @@ type sessionOverlayStillKey struct {
 
 func sessionPillKeyFor(input sessionOverlayProjectionInput, locale string, now time.Time) sessionPillProjectionKey {
 	snapshot := input.Snapshot
-	elapsed := snapshot.Elapsed(now)
+	captured := snapshot.CapturedElapsed(now)
 	key := sessionPillProjectionKey{
 		sessionID: snapshot.ID, kind: string(snapshot.Kind), state: string(snapshot.State),
 		partial: snapshot.Partial, spoken: snapshot.Spoken, selection: snapshot.Selection, waiting: string(snapshot.Waiting),
-		over: snapshot.Over, selected: snapshot.Selected,
+		over: snapshot.Over, selected: snapshot.Selected, tabHint: input.TabHint, lang: input.LangText,
 		sceneText: sessionMarked(input.SessionNumber, uitext.SceneShort(snapshot)), sceneLabel: uitext.SceneLabel(snapshot),
 		pillNoteID: input.PillNoteID, pillNoteText: input.PillNoteText,
 		thinkingLabel: input.ThinkingLabel, locale: locale, mode: input.Mode,
 		hideLiveText: input.HideLiveText, showTime: input.ShowTime,
-		canSkip: snapshot.CanSkip, canThink: input.CanThink, heard: !snapshot.HeardAt.IsZero(),
+		canThink: input.CanThink, heard: !snapshot.HeardAt.IsZero(),
+		slow: pillSlow(snapshot, now), cancelTip: input.CancelTip,
 		maxLen: snapshot.MaxLen, uploadLen: snapshot.UploadLen,
 	}
 	if input.ShowTime {
-		key.elapsedSecond = int(elapsed.Seconds())
+		key.elapsedSecond = int(snapshot.Elapsed(now).Seconds())
 	}
-	if snapshot.MaxLen > 0 && snapshot.MaxLen-elapsed <= time.Minute {
+	if snapshot.MaxLen > 0 && snapshot.MaxLen-captured <= time.Minute {
 		key.lengthNear = true
-		key.lengthSecond = int(max(0, snapshot.MaxLen-elapsed).Seconds())
+		key.lengthSecond = int(max(0, snapshot.MaxLen-captured).Seconds())
 	}
 	if snapshot.UploadLen > 0 {
-		key.uploadOver = elapsed >= snapshot.UploadLen
-		key.uploadNear = snapshot.UploadLen-elapsed <= 30*time.Second
+		key.uploadOver = captured >= snapshot.UploadLen
+		key.uploadNear = snapshot.UploadLen-captured <= 30*time.Second
 	}
 	return key
 }
@@ -474,6 +476,7 @@ func (a *app) refreshSessionOverlay(now time.Time) {
 		HideLiveText: a.prefs.Overlay.HideLiveText, ShowTime: a.prefs.Overlay.ShowTime,
 		PillNoteID: a.pillNote.id, PillNoteText: a.pillNote.text, Notice: a.notice, SessionNumber: a.sessionNumber(),
 	}
+	a.pillExtras(&input)
 	if input.Mode == ovRecording || input.Mode == ovWorking {
 		input.CanThink = a.pillThinks(input.Mode)
 		if input.CanThink {
@@ -490,8 +493,20 @@ func (a *app) refreshSessionOverlay(now time.Time) {
 		key := sessionPillKeyFor(input, locale, now)
 		if !projection.pillReady || key != projection.pillKey {
 			next.Pill = buildSessionPillViewState(projection.translator, input, now)
+			switch {
+			case input.Mode == ovRecording:
+				projection.lockedID = a.sess.ID
+				projection.lockedText = liveLineText(pillSessionFor(a.sess, input.HideLiveText, "", ""))
+			case input.Mode == ovWorking && projection.lockedID == a.sess.ID && !input.HideLiveText:
+				next.Pill.LockedText = projection.lockedText
+			}
+			grew := projection.pillReady && key.slow && !projection.pillKey.slow
 			projection.pillKey, projection.pillReady = key, true
+			if grew { // time alone brought ×: the window is still as wide as the word
+				a.post(a.overlaySync)
+			}
 		}
+		next.Pill.Frame = a.cardFrame(recordingSizeKey)
 		copySessionLevels(&next.Pill.Levels, a.sess.Levels)
 	} else {
 		next.Pill = sessionPillViewState{}
@@ -500,6 +515,13 @@ func (a *app) refreshSessionOverlay(now time.Time) {
 	next.Card = nil
 	if input.Mode == ovAnswer {
 		a.refreshSessionCardProjection(projection, next)
+		if a.notice != nil {
+			// The notice expires independently of the saved answer's message.
+			shown := projection.card
+			notice := buildSessionNoticeViewState(projection.translator, *a.notice)
+			shown.Message, shown.NoticeAction, shown.NoticeActionLabel = notice.Text, notice.Action, notice.ActionLabel
+			next.Card = &shown
+		}
 	}
 	next.Menu = nil
 	a.refreshSessionMenuProjection(projection, next, locale)

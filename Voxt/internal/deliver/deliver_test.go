@@ -241,6 +241,8 @@ func TestInsertChecked(t *testing.T) {
 			reason: ReasonUnconfirmed, diag: "check unchanged after 1000 ms (AXTextArea: value 12 → value 12), the clipboard keeps the text, auto key skipped"},
 		{name: "unchanged, secure input on", paste: proto.PasteResult{Posted: true, Check: proto.CheckUnchanged, CheckMS: 1000, Field: field, Kept: true, SecureInput: terminal},
 			reason: ReasonSecureInput, diag: "secure input on (Terminal, pid 1702)"},
+		{name: "a web area whose app never took the text", paste: proto.PasteResult{Posted: true, Check: proto.CheckUnchanged, CheckMS: 1000, Kept: true, Field: &proto.PasteField{Role: "AXWebArea"}},
+			reason: ReasonUnconfirmed, diag: "the clipboard keeps the text"},
 		{name: "unchanged web area", paste: proto.PasteResult{Posted: true, Restored: true, Check: proto.CheckUnchanged, CheckMS: 1000,
 			Field: &proto.PasteField{Role: "AXWebArea", Before: &proto.FieldState{Length: 0, Marker: true}, After: &proto.FieldState{Length: 0, Marker: true}}},
 			inserted: true, diag: "check unchanged after 1000 ms (AXWebArea: value 0, marker → value 0, marker), clipboard restored"},
@@ -269,5 +271,26 @@ func TestDiagNotPasted(t *testing.T) {
 	res := Insert(context.Background(), &fakeIO{focus: []proto.FocusResult{{PID: 530, App: &textEdit, Error: "no focused element"}}}, Request{Text: "hi", Target: slack})
 	if d := res.Diag(); d != "focus no role in TextEdit (pid 530, value 0, no focused element); not pasted (notEditable)" {
 		t.Errorf("diag %q", d)
+	}
+}
+
+// TestInsertSaysItPastes: Pasting comes before a paste into an element sure
+// to take text or trusted to, not one that only might.
+func TestInsertSaysItPastes(t *testing.T) {
+	for _, tc := range []struct {
+		focus proto.FocusResult
+		says  bool
+	}{
+		{proto.FocusResult{PID: 812, Role: "AXTextArea", Editable: true}, true},
+		{proto.FocusResult{PID: 812, Role: "AXWebArea"}, true},
+		{proto.FocusResult{PID: 812, Role: "AXGroup"}, false},
+		{proto.FocusResult{PID: 812, Error: "no answer"}, false},
+		{proto.FocusResult{PID: 812, Role: "AXButton"}, false},
+	} {
+		io, said := &fakeIO{focus: []proto.FocusResult{tc.focus}, paste: proto.PasteResult{Posted: true}}, false
+		Insert(context.Background(), io, Request{Text: "x", Target: slack, Pasting: func() { said = len(io.pasted) == 0 }})
+		if said != tc.says {
+			t.Errorf("%+v: said %v", tc.focus, said)
+		}
 	}
 }

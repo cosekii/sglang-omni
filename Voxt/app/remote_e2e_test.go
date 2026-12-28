@@ -66,6 +66,10 @@ func mockOpenAI(t *testing.T, answer string) (*httptest.Server, func() []string)
 		mu.Lock()
 		got = append(got, r.URL.Path+" "+r.Header.Get("Authorization")+" "+string(raw))
 		mu.Unlock()
+		if body["stream"] != true {
+			_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": answer}, "finish_reason": "stop"}}})
+			return
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		for _, part := range strings.SplitAfter(answer, "，") {
 			fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"content\":%q}}]}\n\n", part)
@@ -188,10 +192,6 @@ func TestRemotePage(t *testing.T) {
 	a, _, tt := newTestApp(t)
 	a.navigate(remotePath)
 	frames(tt)
-	// The groups say where a service runs; their cards carry no label of it.
-	if !has(tt, platformText("On this Mac")) || !has(tt, "Online services") || has(tt, "Remote") {
-		t.Errorf("where labels: %q", tt.Texts())
-	}
 	scrollSettingsToText(tt, "DeepSeek")
 	clickControl(t, tt, "DeepSeek")
 	frames(tt)
@@ -208,12 +208,11 @@ func TestRemotePage(t *testing.T) {
 	if strings.Contains(string(raw), "sk-deep") {
 		t.Fatal("the key is in the settings")
 	}
-	// Set up, it leaves the online group, so its card says where it runs.
-	if !has(tt, "sk-…6789") || !has(tt, "Used by Transcribe · Translate · Rewrite") || !has(tt, "Remote") {
-		t.Errorf("no mask of the saved key, where it is used, or where it runs: %q", tt.Texts())
+	if !has(tt, "Used by Transcribe, Translate, Rewrite") {
+		t.Errorf("the row does not say where it is used: %q", tt.Texts())
 	}
 	m, ok := a.featureModel(local.LLM, hotkey.Rewrite)
-	if !ok || m.ID != "deepseek" || m.Name != "DeepSeek · deepseek-flash" {
+	if !ok || m.ID != "deepseek" || m.Name != "DeepSeek" {
 		t.Fatalf("Rewrite's model %+v %v", m, ok)
 	}
 	a.openProviderDialog(local.LLM, "deepseek")
@@ -342,7 +341,7 @@ func TestAddCustomServer(t *testing.T) {
 	if len(p) != 2 || p[1].ID != "custom-2" || p[1].Endpoint != "https://b.example/v1" || p[1].Model != "model-b" || p[0].Model != "model-a" {
 		t.Fatalf("setups %+v", p)
 	}
-	if !has(tt, "Custom 2 (OpenAI-compatible)") {
+	if !has(tt, "model-b") {
 		t.Errorf("no card of the second server: %q", tt.Texts())
 	}
 	var ids []string
@@ -372,19 +371,21 @@ func TestDragFallbackOrder(t *testing.T) {
 		}
 	})
 	a.syncRemote()
-	a.navigate(remotePath)
+	tt.SetSize(windowWidth, 2400)
+	a.navigate(modelsPath)
+	a.orderOpen = true
 	frames(tt)
-	scrollSettingsToText(tt, "Order to try, from first to last. Drag a model, or use its arrows:")
-	row := func(model string) ui.Rect { // a row's model line
-		r, ok := tt.Find(model)
+	scrollSettingsToText(tt, "Move m3 up")
+	arrow := func(label string) ui.Rect { // in the middle of its row
+		r, ok := tt.Find(label)
 		if !ok {
-			t.Fatalf("no row of %q in %q", model, tt.Texts())
+			t.Fatalf("no %q in %q", label, tt.AccessLabels())
 		}
 		return r
 	}
-	from, to := row("m3"), row("m1")
-	x, y := from.X+from.W/2, from.Y+from.H/2
-	top := to.Y - (from.Y-to.Y)/4 // the top half of the first row: its model line is the row's lower half
+	from, to := arrow("Move m3 up"), arrow("Move m1 down")
+	x, y := from.X-200, from.Y+from.H/2
+	top := to.Y // the top half of the first row
 	tt.Press(x, y)
 	for step := float32(1); step <= 8; step++ {
 		tt.Move(x, y+(top-y)*step/8)

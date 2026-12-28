@@ -1,6 +1,7 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,6 +41,11 @@ type run struct {
 	// channel that tells it the recording ended; nil: none (guarded by m.mu).
 	selDone  chan string
 	listened chan struct{}
+	// quoted is the text selected while an Ask recorded (Quote);
+	// selectAgain the app to read once more after it (StopIn). Both
+	// guarded by m.mu.
+	quoted      string
+	selectAgain proto.App
 	// startFocus is the focused element read as the session started, done
 	// once it was read (target.go); nil: not read.
 	startFocus *proto.FocusResult
@@ -91,8 +97,10 @@ type run struct {
 	// historyRetry owns a private snapshot instead of a Manager session.
 	// onDraft optionally receives its streaming answer.
 	historyRetry bool
-	onDraft      func(string)
-	own          Snapshot
+	// hideErrors keeps what a model said of its failure out of the log: it can quote the text.
+	hideErrors bool
+	onDraft    func(string)
+	own        Snapshot
 
 	svc         Services
 	usedLLM     atomic.Bool // a language model was asked (set by the chat paths)
@@ -108,6 +116,8 @@ type run struct {
 	sc       sceneState // app enhancement (scene.go)
 	// target is Translate's target language (a code).
 	target string
+	// picked is the target chosen while it recorded (Manager.Retarget).
+	picked string
 	// asrLimit is recognition's limit after Stop (Config.asrLimit).
 	asrLimit time.Duration
 	// recognitionFailed: the Final failed or found no text; the history
@@ -119,6 +129,8 @@ type run struct {
 	// opening: the speech model is still starting (wait.go); waitDue:
 	// Config.WaitNote has passed since the start.
 	opening, waitDue atomic.Bool
+	// mic: the microphone's start in the recording's audio (wait.go).
+	mic silentStart
 	// dsp and gainDB are what the sound processing did (noteDSP), for a
 	// retry's entry.
 	dsp    string
@@ -196,6 +208,14 @@ func (r *run) logText(s string) string {
 		return fmt.Sprintf("%q", s)
 	}
 	return fmt.Sprintf("%d chars", len([]rune(s)))
+}
+
+// logError is a model's failure for the log, or with hideErrors only its code.
+func (r *run) logError(err error) string {
+	if r.hideErrors {
+		return cmp.Or(llm.Code(err), "failed")
+	}
+	return err.Error()
 }
 
 func (r *run) now() time.Time { return r.m.cfg.Now() }
@@ -382,7 +402,7 @@ func (r *run) main() {
 			r.write(text, "")
 		case sel == "":
 			// Switched to Translate, nothing said, nothing selected.
-			r.finish(Done, &Problem{Code: ProblemNoSpeech}, "", finishOpts{})
+			r.endWordless()
 		case strings.TrimSpace(text) == "":
 			r.write("", sel) // nothing said: the selection, as Translate's shortcut
 		default:
@@ -393,7 +413,7 @@ func (r *run) main() {
 			r.write(text, "")
 		}
 	case store.KindRewrite:
-		r.write(text, sel)
+		r.write(text, r.latestSelection(sel))
 	}
 }
 
@@ -418,7 +438,7 @@ func (r *run) finish(st State, problem *Problem, result string, o finishOpts) {
 	var dres deliver.Result
 	noted := false
 	switch {
-	case result == "" || r.req.Try || r.req.Task:
+	case result == "" || r.req.Try || r.req.Task || r.req.Composer:
 	case r.req.Note:
 		if err := r.saveNote(result); err != nil {
 			r.logf("error", "note not saved, the card shows it: %v", err)
@@ -445,7 +465,8 @@ func (r *run) finish(st State, problem *Problem, result string, o finishOpts) {
 		press := r.press(o.replace) // app enhancement's auto key
 		ctx, cancel := context.WithTimeout(context.Background(), cfg.DeliverTime)
 		dres = deliver.Insert(ctx, cfg.Text, deliver.Request{Text: result, Target: r.req.Target, Press: press, Self: cfg.Self, Activate: cfg.Activate,
-			Replace: o.replace, Over: o.overAt, VerifyMS: deliver.DefaultVerifyMS, Stop: r.ctx, KeepClipboard: r.settings.General.CopyResult})
+			Replace: o.replace, Over: o.overAt, VerifyMS: deliver.DefaultVerifyMS, Stop: r.ctx, KeepClipboard: r.settings.General.CopyResult,
+			Pasting: func() { r.m.update(r, func(s *Snapshot) { s.Pasting = true }) }})
 		cancel()
 		if r.cancelled.Load() && errors.Is(dres.Err, context.Canceled) {
 			// Cancelled before the paste was sent: nothing went in.
@@ -487,11 +508,9 @@ func (r *run) finish(st State, problem *Problem, result string, o finishOpts) {
 		if l, ok := dres.Landing(); ok {
 			s.Landing = &l
 		}
-		// A text that did not go in shows in the card only when it must (a
-		// forced card, an unsaved note, Rewrite's follow-ups) or the
-		// feature's card is on; else the app copies it and says so.
-		s.Card = result != "" && !r.req.Try && !r.req.Task && !dres.Inserted && !noted &&
-			(o.card != "" || r.req.Note || r.kindNow() == store.KindRewrite || r.settings.Features.ShowsCard(string(r.kindNow())))
+		// A text that did not go in shows in the card, whatever the
+		// feature's setting: it has nowhere else to be read.
+		s.Card = result != "" && !r.req.Try && !r.req.Task && !r.req.Composer && !dres.Inserted && !noted
 		s.Delivery = dres.Reason
 		s.Timings.Deliver, s.Timings.Total = dres.Elapsed, total
 	}, func(s Snapshot) { r.keep(s, store.StatusDone) })

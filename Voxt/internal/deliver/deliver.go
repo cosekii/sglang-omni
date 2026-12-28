@@ -21,8 +21,9 @@
 // clipboard keeps the text, the auto key is not pressed and the caller
 // shows the card (ReasonUnconfirmed; ReasonSecureInput when another app
 // had secure event input on, which may keep posted keys away). An element
-// that tells nothing (no value nor selection, a web area) is trusted as
-// before.
+// that tells nothing (no value nor selection, a web area) is trusted when
+// its app took the text from the clipboard; when none did, there was no
+// cursor, and the paste counts as unchanged.
 //
 // Policy is here, the mechanics in the helper: the restore delay, the
 // keys after the paste, whether the clipboard keeps the text and how
@@ -139,6 +140,9 @@ type Request struct {
 	// VerifyMS checks the paste for up to that long (DefaultVerifyMS;
 	// 0: no check).
 	VerifyMS int
+	// Pasting (nil: none) is called right before the paste into an element
+	// that is sure to take text or, a web page's, trusted to.
+	Pasting func()
 	// Stop (nil: none) ends the insert before the paste: the focused
 	// element is read under it, and once it is done nothing is pasted
 	// (Result.Err is its error). A paste already sent is finished and
@@ -259,6 +263,9 @@ func insert(ctx context.Context, io TextIO, r Request) Result {
 	if r.Stop != nil && r.Stop.Err() != nil {
 		return failed(res, r.Stop.Err())
 	}
+	if r.Pasting != nil && (res.Focus.Editable || res.Focus.Role == "AXWebArea") {
+		r.Pasting()
+	}
 	press := r.Press
 	if res.Moved(r.Target) {
 		press = nil // the start app's auto key, not this app's
@@ -283,7 +290,7 @@ func insert(ctx context.Context, io TextIO, r Request) Result {
 		return res
 	}
 	if p.Check == proto.CheckUnchanged {
-		if p.Field != nil && p.Field.Role == "AXWebArea" && p.SecureInput == nil {
+		if p.Field != nil && p.Field.Role == "AXWebArea" && p.SecureInput == nil && !p.Kept {
 			// A web page container often does not update AXValue after ⌘V; trust the paste.
 			res.Inserted = true
 			return res

@@ -35,6 +35,7 @@ func (r *run) listen() (string, bool) {
 		params := proto.CaptureParams{Devices: r.settings.Audio.Devices, SampleRate: asr.SampleRate, MaxSeconds: float64(r.settings.Audio.MaxSeconds),
 			HoldSeconds: bluetoothHold.Seconds()}
 		res, err := cfg.Audio.Record(capCtx, r.id, params, r.onAudio)
+		r.noteStartEnded()
 		r.pcm.close()
 		capDone <- capResult{res, err}
 	}()
@@ -340,7 +341,7 @@ func (r *run) listen() (string, bool) {
 			if at.IsZero() {
 				at = r.recordStopAt(r.now())
 			}
-			r.m.update(r, func(s *Snapshot) { s.State, s.StoppedAt = Recognizing, at })
+			r.m.update(r, func(s *Snapshot) { s.State, s.StoppedAt = Recognizing, at; s.Waiting = r.waitOf(s) })
 			go func() {
 				ctx, cancel := context.WithTimeout(r.ctx, cfg.StopGrace)
 				defer cancel()
@@ -374,6 +375,7 @@ func (r *run) listen() (string, bool) {
 			s.StoppedAt = r.now()
 		}
 		s.Timings.Audio = audioLen
+		s.Waiting = r.waitOf(s)
 	})
 	first := time.Duration(captured.res.FirstFrameMS * float64(time.Millisecond))
 	r.logf("info", "recorded %v (%s, %d frames, %d restarts, first audio after %v from %s)", audioLen.Round(time.Millisecond), captured.res.Reason,
@@ -510,8 +512,7 @@ func (r *run) listen() (string, bool) {
 		}
 		if silent {
 			r.logf("info", "no speech in %v: stopped %s without a final result", audioLen.Round(time.Millisecond), r.svc.ASRInfo.ID)
-			r.recognitionFailed = true
-			r.finish(Done, &Problem{Code: ProblemNoSpeech}, "", finishOpts{})
+			r.endWordless()
 			return "", false
 		}
 	} else if ft, ok := r.svc.ASR.(asr.FileTranscriber); ok {
@@ -527,14 +528,13 @@ func (r *run) listen() (string, bool) {
 		}
 		if !speech {
 			r.logf("info", "no speech in %v: not sent to %s", audioLen.Round(time.Millisecond), r.svc.ASRInfo.ID)
-			r.recognitionFailed = true
 			r.m.update(r, func(s *Snapshot) { s.Timings.Sent = 0 })
-			r.finish(Done, &Problem{Code: ProblemNoSpeech}, "", finishOpts{})
+			r.endWordless()
 			return "", false
 		}
 		sent := asr.Duration(upload, asr.SampleRate)
 		r.m.update(r, func(s *Snapshot) { s.Timings.Sent = sent })
-		request := asr.FileRequest{Audio: upload, Format: "pcm", SampleRate: asr.SampleRate, Lang: r.speechLang(), Hints: r.hints(), Prompt: r.speechContext(), MaxBytes: r.settings.Audio.UploadMB << 20, KeepSilence: r.settings.Audio.VAD.Off}
+		request := r.fileRequest(upload)
 		var ok bool
 		res, err, ok = r.transcribeFile(actx, ft, request, &sceneDone, maybeWarm)
 		if !ok {
@@ -571,8 +571,7 @@ func (r *run) listen() (string, bool) {
 		return "", true
 	}
 	if raw == "" {
-		r.recognitionFailed = true
-		r.finish(Done, &Problem{Code: ProblemNoSpeech}, "", finishOpts{})
+		r.endWordless()
 		return "", false
 	}
 	return raw, true
