@@ -27,14 +27,14 @@
       "defaultModel": "gemini-3.5-flash-lite",
       "models": [
         "gemini-3.5-flash-lite",
-        "gemini-3.6-flash",
-        "gemini-3.8-flash",
         "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
         "gemini-2.5-pro",
-        "gemini-2.5-flash-lite"
+        "gemini-3.6-flash",
+        "gemini-3.8-flash"
       ],
       "extraBody": {
-        "reasoning_effort": "none"
+        "reasoning_effort": "minimal"
       },
       "keyURL": "https://aistudio.google.com/apikey"
     },
@@ -130,12 +130,12 @@
       "defaultModel": "grok-4.3",
       "models": [
         "grok-4.3",
-        "grok-4.6",
-        "grok-4.7",
-        "grok-4",
         "grok-4-1-fast-non-reasoning",
         "grok-4-1-fast-reasoning",
-        "grok-3-mini"
+        "grok-4",
+        "grok-3-mini",
+        "grok-4.6",
+        "grok-4.7"
       ],
       "keyURL": "https://console.x.ai/"
     },
@@ -275,13 +275,16 @@
       "defaultModel": "openai/gpt-oss-120b",
       "models": [
         "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b",
-        "qwen/qwen3.8-27b",
-        "llama-3.1-8b-instant",
         "llama-3.3-70b-versatile",
-        "qwen/qwen3-32b"
+        "qwen/qwen3-32b",
+        "llama-3.1-8b-instant",
+        "openai/gpt-oss-20b",
+        "qwen/qwen3.8-27b"
       ],
-      "keyURL": "https://console.groq.com/keys"
+      "keyURL": "https://console.groq.com/keys",
+      "extraBody": {
+        "reasoning_effort": "low"
+      }
     },
     {
       "id": "mistral",
@@ -313,11 +316,12 @@
       "name": "Together AI",
       "baseURL": "https://api.together.xyz/v1",
       "jsonMode": "object",
-      "defaultModel": "deepseek-ai/DeepSeek-V3",
+      "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
       "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "meta-llama/Llama-3.3-70B-Instruct-Turbo",
         "deepseek-ai/DeepSeek-V3",
-        "meta-llama/Llama-4-Scout-17B-16E-Instruct",
-        "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+        "meta-llama/Llama-4-Scout-17B-16E-Instruct"
       ],
       "keyURL": "https://api.together.ai/settings/api-keys"
     },
