@@ -270,7 +270,15 @@ func pillWorkingCapsule(c *ui.Context, state *sessionOverlayViewState, look pill
 			if overCancel {
 				right = layout.WorkPadX
 			}
-			ui.Box(c).Absolute().Left(layout.WorkPadX).Right(right).Height(layout.WorkH).PassThrough().Justify(ui.Center).AlignItems(ui.Center).Children(word)
+			wordLayer := ui.Box(c).Absolute().Left(layout.WorkPadX).Right(right)
+			if pill.CanSkip {
+				wordLayer = wordLayer.Height(layout.WorkH)
+			} else {
+				// With no action buttons, the word belongs in the middle of
+				// the whole capsule, even when it is taller than WorkH.
+				wordLayer = wordLayer.Fill()
+			}
+			wordLayer.PassThrough().Justify(ui.Center).AlignItems(ui.Center).Children(word)
 		} else {
 			word()
 		}

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/i18n"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/overlay/layout"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/session"
@@ -68,6 +69,47 @@ func TestPillWorkingControlsFitFromThePreview(t *testing.T) {
 			})
 		}
 	}
+}
+
+// TestPillWorkingWordCentersWithoutButtons: with no Use transcript button,
+// the word is centered in the whole capsule even when it is taller than
+// WorkH. With the original preview, it stays in that preview's top row.
+func TestPillWorkingWordCentersWithoutButtons(t *testing.T) {
+	t.Run("whole tall capsule", func(t *testing.T) {
+		a, _, _ := newTestApp(t)
+		state := sessionOverlayViewState{Mode: ovWorking, Pill: sessionPillViewState{
+			Kind: "translate", Title: "Translating", WorkingLabel: "Translating",
+		}}
+		tt := hudTester(func(c *ui.Context) {
+			overlayPill(c, &state, pillLook{w: 400}, a)
+		}, 400, 120)
+		frames(tt)
+		r, ok := tt.Find("Translating")
+		if !ok {
+			t.Fatal("no working word")
+		}
+		if middle := r.Y + r.H/2; middle < 59 || middle > 61 {
+			t.Errorf("word centerline = %v, want the 120-point capsule center 60", middle)
+		}
+	})
+	t.Run("original preview top row", func(t *testing.T) {
+		a, _, _ := newTestApp(t)
+		state := sessionOverlayViewState{SessionID: "preview", Pill: sessionPillViewState{
+			Kind: "translate", Title: "Translating", WorkingLabel: "Translating",
+		}}
+		var scroll linesScroll
+		tt := hudTester(func(c *ui.Context) {
+			pillWorkingLines(c, &state, "original preview", pillLook{lines: true, w: 400, scroll: &scroll}, a)
+		}, 400, 140)
+		frames(tt)
+		r, ok := tt.Find("Translating")
+		if !ok {
+			t.Fatal("no working word")
+		}
+		if r.Y > 30 {
+			t.Errorf("word at y=%v, want the preview's top row", r.Y)
+		}
+	})
 }
 
 // TestPillWorkingStaysWhenCancelShows: once the work is slow × appears in room that
