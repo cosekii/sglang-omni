@@ -10,8 +10,19 @@ import (
 	"github.com/sgl-project/sglang-omni/Voxt/internal/store"
 )
 
-// recordingSizeKey is the recording bar's size in Features.CardFrames.
-const recordingSizeKey = "recording"
+// recordingSizeKey is the one voice-card width in Features.CardFrames and
+// Features.CardSizes. All three features and the recording/working states use it.
+const recordingSizeKey = settings.CardWidthKey
+
+// isVoiceCardSizeKey limits the shared voice width to the recording and the
+// three features. Meeting and task cards keep their own saved frames.
+func isVoiceCardSizeKey(key string) bool {
+	switch key {
+	case recordingSizeKey, string(store.KindTranscribe), string(store.KindTranslate), string(store.KindRewrite):
+		return true
+	}
+	return false
+}
 
 type answerCardWindow struct{ *app }
 
@@ -39,13 +50,17 @@ func (c answerCardWindow) placed(window mygo.Rectangle) {
 }
 func (c answerCardWindow) sync() { c.overlaySync() }
 
-// cardFrame is the size the user gave kind's card: the one being dragged
-// to, or the saved one.
+// cardFrame is the size the user gave kind's card: the shared width, and
+// kind's own height. The width being dragged wins while its edge is held.
 func (a *app) cardFrame(kind string) settings.CardFrame {
-	if a.ov.resize.edges != 0 && a.ov.resize.key == kind {
+	mode := a.overlayModeNow()
+	voiceResizing := a.ov.resize.key == recordingSizeKey && (mode == ovRecording || mode == ovWorking)
+	if a.ov.resize.edges != 0 && (a.ov.resize.key == kind || voiceResizing) {
 		return a.ov.resize.frame
 	}
-	return a.prefs.Features.CardFrames[kind]
+	frame := a.prefs.Features.CardFrames[kind]
+	frame.W = a.prefs.Features.CardFrames[recordingSizeKey].W
+	return frame
 }
 
 func (a *app) resizeCard(edges uint8, dx, dy float32) {
@@ -82,13 +97,9 @@ func (a *app) sessionHeight(area mygo.Rectangle) int {
 // Keep one width for the cards joined by the session row.
 func (a *app) sessionWidth(area mygo.Rectangle) int {
 	f := a.prefs.Features
-	key := string(store.KindRewrite)
-	w := f.CardFrames[key].W
-	if _, picked := f.CardSizes[key]; !picked && w == 0 {
-		w = f.CardFrames["task"].W
-	}
+	w := f.CardFrames[recordingSizeKey].W
 	if w == 0 {
-		w = layout.CardSizes[f.CardSize(key)].Width(area, a.prefs.Overlay.Margin)
+		w = layout.CardSizes[f.CardSize(recordingSizeKey)].Width(area, a.prefs.Overlay.Margin)
 	}
 	// Older task widths can be narrower than the answer card.
 	return min(max(w, layout.AnswerW), layout.CardFillW(area, a.prefs.Overlay.Margin))
@@ -103,10 +114,10 @@ func fitSessionFace(w, h int, area mygo.Rectangle) (int, int) {
 	return w, h
 }
 
-// New result cards inherit the session width. Keep explicit Translate
-// and Transcribe sizes selected in Settings.
-func (a *app) inheritSessionWidth(input *sessionCardProjectionInput, kind string) {
-	if _, picked := a.prefs.Features.CardSizes[kind]; len(input.Sessions) > 0 && !picked && input.Frame.W == 0 {
+// New result cards inherit the session width. The shared size belongs to
+// every feature, so no feature keeps a different session width.
+func (a *app) inheritSessionWidth(input *sessionCardProjectionInput, _ string) {
+	if len(input.Sessions) > 0 && input.Frame.W == 0 {
 		input.Frame.W = a.sessionWidth(a.ov.area)
 	}
 }

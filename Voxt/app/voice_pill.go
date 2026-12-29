@@ -111,7 +111,7 @@ func pillModeIcon(c *ui.Context, pill *sessionPillViewState, actions sessionOver
 func pillLanguage(c *ui.Context, pill *sessionPillViewState, actions sessionOverlayActions) {
 	k := tok(c.Theme())
 	can := pill.CanSwitch && actions != nil
-	chip := ui.ButtonBase(c.Key("ov-lang")).Height(layout.ChipH).Shrink(0).Padding(0, layout.ChipPadX).
+	chip := ui.ButtonBase(c.Key("ov-lang")).Height(layout.ChipH).Shrink(1).MinWidth(0).Padding(0, layout.ChipPadX).
 		Radius(vRadiusKey).Border(hairline, k.PopLine).Label(pill.LangText).Disabled(!can)
 	if can {
 		chip.Tooltip(i18n.T("Change language"))
@@ -121,7 +121,7 @@ func pillLanguage(c *ui.Context, pill *sessionPillViewState, actions sessionOver
 	}
 	if chip.Children(func() {
 		ui.Row(c).Gap(langArrowW - langArrow).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, pill.LangText).FontSize(layout.HintSize).FontWeight(500).TextColor(k.Text).SingleLine().Shrink(0)
+			ui.Text(c, pill.LangText).FontSize(layout.HintSize).FontWeight(500).TextColor(k.Text).SingleLine().Shrink(1).MinWidth(0).Ellipsis("…")
 			if can {
 				ui.Icon(c, icons.AltArrowDown.Linear).Size(langArrow, langArrow).TextColor(k.Text3).Shrink(0)
 			}

@@ -2,38 +2,86 @@ package settings
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
 
-// TestCardSizeClamp: a saved card size keeps its meaning with the fill
-// size added: 0 to 3 read back as stored, anything outside clamps.
+// TestCardSizeClamp: the shared saved card size keeps its meaning with the
+// fill size added: 0 to 3 read back as stored, anything outside clamps.
 func TestCardSizeClamp(t *testing.T) {
-	f := Features{CardSizes: map[string]int{"rewrite": 3, "translate": 9, "transcribe": -1}}
-	if got := f.CardSize("rewrite"); got != 3 {
-		t.Errorf("the fill size reads as %d, want 3", got)
-	}
-	if got := f.CardSize("translate"); got != CardSizeSteps-1 {
-		t.Errorf("a size past the last reads as %d, want %d", got, CardSizeSteps-1)
-	}
-	if got := f.CardSize("transcribe"); got != 0 {
-		t.Errorf("a negative size reads as %d, want 0", got)
+	for step, want := range []int{0, 1, 2, 3, 3, 0} {
+		value := []int{0, 1, 2, 3, 9, -1}[step]
+		f := Features{CardSizes: map[string]int{CardWidthKey: value}}
+		if got := f.CardSize("rewrite"); got != want {
+			t.Errorf("size %d reads as %d, want %d", value, got, want)
+		}
 	}
 }
 
-// TestStoredCardSizesKeepTheirMeaning: settings written before Fill keep
-// the same small, medium and large widths.
-func TestStoredCardSizesKeepTheirMeaning(t *testing.T) {
-	var features Features
-	if err := json.Unmarshal([]byte(`{"cardSizes":{"rewrite":0,"translate":1,"transcribe":2}}`), &features); err != nil {
+// TestLegacyCardSizesMigrateInOrder: the first old per-feature value in
+// Transcribe, Translate, Rewrite order becomes the one shared size. After
+// that first migration only the shared value remains.
+func TestLegacyCardSizesMigrateInOrder(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		sizes map[string]int
+		want  int
+	}{
+		{name: "all three", sizes: map[string]int{"rewrite": 0, "translate": 1, "transcribe": 2}, want: 2},
+		{name: "translate and rewrite", sizes: map[string]int{"rewrite": 3, "translate": 1}, want: 1},
+		{name: "rewrite only", sizes: map[string]int{"rewrite": 0}, want: 0},
+		{name: "legacy wins during migration", sizes: map[string]int{CardWidthKey: 2, "transcribe": 0}, want: 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			f := Features{CardSizes: test.sizes}
+			migrateCardWidth(&f)
+			for _, kind := range cardWidthKinds {
+				if got := f.CardSize(kind); got != test.want {
+					t.Errorf("%s: size %d, want the shared %d", kind, got, test.want)
+				}
+			}
+			for _, kind := range cardWidthKinds {
+				if _, ok := f.CardSizes[kind]; ok {
+					t.Errorf("legacy %s size remains: %v", kind, f.CardSizes)
+				}
+			}
+		})
+	}
+}
+
+// TestLegacyCardWidthsMigrateToOneWidth keeps the old heights while folding
+// the widths. The migration is idempotent, so a restart cannot resurrect a
+// per-feature width.
+func TestLegacyCardWidthsMigrateToOneWidth(t *testing.T) {
+	data := []byte(`{"version":8,"features":{"cardFrames":{
+		"transcribe":{"w":500,"h":100},
+		"translate":{"w":600,"h":110},
+		"rewrite":{"w":700,"h":120},
+		"recording":{"h":90}
+	}}}`)
+	got, err := Migrate(data)
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, test := range []struct {
-		kind string
-		want int
-	}{{"rewrite", 0}, {"translate", 1}, {"transcribe", 2}} {
-		if got := features.CardSize(test.kind); got != test.want {
-			t.Errorf("%s: size %d, want %d", test.kind, got, test.want)
+	if shared := got.Features.CardFrames[CardWidthKey]; shared.W != 500 || shared.H != 90 {
+		t.Fatalf("shared frame = %+v, want the first legacy width 500 and recording height 90", shared)
+	}
+	for kind, height := range map[string]int{"transcribe": 100, "translate": 110, "rewrite": 120} {
+		frame := got.Features.CardFrames[kind]
+		if frame.W != 0 || frame.H != height {
+			t.Errorf("%s frame = %+v, want only height %d", kind, frame, height)
 		}
+	}
+	encoded, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := Migrate(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, again) {
+		t.Fatalf("migration is not idempotent:\nfirst: %+v\nagain: %+v", got, again)
 	}
 }
 

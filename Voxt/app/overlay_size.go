@@ -101,13 +101,12 @@ func recordingPillRow(pill *sessionPillViewState, scene float32, measure func(ov
 	return row, exact
 }
 
-// pillParts is what of the row shows: the Tab hint, where it fits.
+// pillParts is what of the row shows: the reserved Tab hint.
 type pillParts struct{ hint bool }
 
 // pillRowFit is recordingPillRow's width and what shows in it. The Tab
-// hint shows only where it fits under pillRowMax (Switch mode's tooltip
-// says it too); past pillRowMax the quote and the language shrink; the
-// mode's name stays.
+// hint is reserved whenever it is present: past pillRowMax the quote and
+// language shrink instead. The mode's name and the hint stay whole.
 func pillRowFit(pill *sessionPillViewState, scene float32, measure func(ovSized) (float32, bool)) (int, pillParts, bool) {
 	exact := true
 	width := func(key ovSized) float32 {
@@ -134,9 +133,8 @@ func pillRowFit(pill *sessionPillViewState, scene float32, measure func(ovSized)
 	}
 	add(layout.CtrlW)
 	if pill.TabHint != "" {
-		if hint := layout.Gap + int(math.Ceil(float64(width(hintText(pill.TabHint))))); row+hint <= pillRowMax {
-			row, parts.hint = row+hint, true
-		}
+		row += layout.Gap + int(math.Ceil(float64(width(hintText(pill.TabHint)))))
+		parts.hint = true
 	}
 	return min(row, pillRowMax), parts, exact
 }

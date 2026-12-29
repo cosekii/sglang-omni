@@ -1,9 +1,11 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/session"
 	"github.com/sgl-project/sglang-omni/Voxt/internal/store"
 )
@@ -71,5 +73,21 @@ func TestPillQuoteComesMidRecording(t *testing.T) {
 	a.refreshSessionOverlay(time.Now())
 	if q := a.ov.projection.view.Pill.Quote; q != "Good morning" {
 		t.Errorf("after the read: quote %q", q)
+	}
+}
+
+// TestPillQuoteShowsAnEllipsisWhenNarrow: a quote that cannot fit must say
+// it was cut, rather than ending mid-word with no ellipsis.
+func TestPillQuoteShowsAnEllipsisWhenNarrow(t *testing.T) {
+	quote := "Please rewrite this prepared test sentence into a clearer sentence."
+	tt := hudTester(func(c *ui.Context) {
+		ui.Row(c).Width(100).Children(func() { pillQuote(c, quote) })
+	}, 100, 60)
+	frames(tt)
+	text := strings.Join(tt.Texts(), " | ")
+	r, ok := tt.Find(quote)
+	t.Logf("quote rect=%+v found=%v texts=%q", r, ok, text)
+	if !strings.Contains(text, "…") {
+		t.Errorf("narrow quote %q has no ellipsis", text)
 	}
 }

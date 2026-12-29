@@ -52,7 +52,10 @@ func sessionCardPreviewResultCard(pill *sessionPillViewState) sessionCardViewSta
 		Kind:          pill.Kind,
 		LanguageLabel: strings.TrimPrefix(pill.LangText, "→ "),
 		ReadOnly:      pill.ReadOnly,
-		Replace:       pill.Replace,
+		// A selection can arrive after the recording's first frame. Reserve
+		// Translate's possible Replace footer from that first frame rather
+		// than widening the preview when the selection is read.
+		Replace: pill.Replace || pill.Kind == "translate",
 	}
 }
 

@@ -728,3 +728,19 @@ func TestPolishInstructionDefault(t *testing.T) {
 		}
 	}
 }
+
+// TestLegacyTabHintCountersAreIgnored: old settings with the removed usage
+// counters still load, and a subsequent save drops those unknown fields.
+func TestLegacyTabHintCountersAreIgnored(t *testing.T) {
+	s, err := Migrate([]byte(`{"version":8,"setup":{"done":true,"tabHintRecordings":5,"tabHintSwitches":2}}`))
+	if err != nil || !s.Setup.Done {
+		t.Fatalf("old hint counters did not load: %+v, %v", s.Setup, err)
+	}
+	data, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "tabHint") {
+		t.Fatalf("removed hint counters were saved again: %s", data)
+	}
+}

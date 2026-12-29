@@ -149,7 +149,7 @@ func (a *app) newOverlayWin(frame mygo.Rectangle, panel bool) *mygo.Window {
 			return sessionOverlayAnimation{Motion: a.overlayMotion(), Phase: a.overlayPhase(), Wave: a.overlayWave()}
 		},
 		a.postSessionOverlayMeasurements,
-		func() { a.ov.reveal = false; a.post(a.revealOverlay) },
+		nil, // the first draw must not bypass the bounded settling delay
 	)
 	opts := sessionOverlayWindowOptions(scaledCardFrame(frame, a.prefs.Appearance.Scale), hudContent(scaledSessionOverlayContent(
 		func() float64 { return a.prefs.Appearance.Scale }, drawnThen(content, a.syncOverlayMaterial)))) // it follows a card's face on its way to its size
@@ -257,6 +257,10 @@ func (a *app) overlaySync() {
 		return
 	}
 	scale := a.prefs.Appearance.Scale
+	// A result gets the same settling delay as a new overlay: its first
+	// visible frame is the measured result, not a tall placeholder that then
+	// shrinks. Heights may still grow while an answer streams.
+	resultReveal := was && mode == ovAnswer && a.ov.mode != mode
 	moved := frame != a.ov.frame || scale != a.ov.scale
 	a.ov.mode, a.ov.w, a.ov.h, a.ov.frame = mode, width, height, frame
 	a.ov.scale = scale
@@ -279,12 +283,11 @@ func (a *app) overlaySync() {
 		moved = true
 	}
 	a.syncPassThrough()
-	if !was {
+	if !was || resultReveal {
 		a.ov.win.SetOpacity(0)
 		a.ov.reveal = true
-		sequence := a.ov.fade
 		a.later(ovRevealMax, func() {
-			if a.ov.fade == sequence && a.ov.shown && a.ov.reveal {
+			if a.ov.shown && a.ov.reveal {
 				a.revealOverlay()
 			}
 		})

@@ -168,6 +168,7 @@ func clone(s Settings) Settings {
 // normalize keeps values in their ranges.
 func normalize(s Settings) Settings {
 	s.Version = Version
+	migrateCardWidth(&s.Features)
 	ap := &s.Appearance
 	if !slices.Contains(Themes, ap.Theme) {
 		ap.Theme = ThemeSystem

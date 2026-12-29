@@ -366,7 +366,7 @@ And their own fields:
 | `features.translate.fallback` | string | `""` | a language model id; `""` = none | In this file only: Settings → How it works lists it once changed, and puts it back |
 | `features.rewrite.cleanup` | bool | `true` | In this file only: Settings → How it works lists it once changed, and puts it back |
 | `features.rewrite.polishInstruction` | bool | `true` | In this file only: Settings → How it works lists it once changed, and puts it back |
-| `features.cardSizes` | object, string → integer | `{}` | `transcribe`/`translate`/`rewrite` → `0` small, `1` medium, `2` large, `3` fill (the available work-area width) | In this file only: the size a card opens at until its edges are dragged |
+| `features.cardSizes` | object, string → integer | `{}` | `recording` → `0` small, `1` medium, `2` large, `3` fill (the available work-area width) | In this file only: the one shared voice-card size until its edges are dragged. Older per-feature values migrate in Transcribe, Translate, Rewrite order |
 | `features.cardFrames` | object, string → `{w, h}` | `{}` | `transcribe`/`translate`/`rewrite` → the answer card's width and height in points, as its edges were dragged; picking a size on the feature's page clears it | Dragging the answer card's edges or corners |
 
 ### Meetings (Settings → Meetings)
@@ -523,8 +523,6 @@ Voxt writes these itself. Do not edit them; they are listed so that every field 
 | `setup.rewriteBoxTipDismissed` | bool | Got it dismissed the Rewrite input-box tip for good |
 | `setup.sessionSwitchTotal` | integer | Every session switch the user makes (a shortcut, a session on the card, or a new session); stays on this Mac |
 | `setup.sessionReturns` | integer | Session switches that came back to a session with a card; stays on this Mac |
-| `setup.tabHintRecordings` | integer | Recordings whose pill showed "Tab to switch mode", capped at five: the hint stops after them |
-| `setup.tabHintSwitches` | integer | Mode switches while the Tab hint was being learnt, capped at two: the hint stops after them |
 | `setup.picksHoldOnce` | bool | `features.translate.target` no longer holds a language an older version saved from a card or the bar |
 | `setup.systemAudio` | string | System Audio Recording as Voxt last found it, as no call reads it: `""` before Voxt asked, `"granted"` or `"denied"` from the helper's self-test, `"asked"` when the test could not tell |
 | `updates.lastCheck` | string (RFC 3339 time) or absent | When the last update check succeeded |
@@ -569,7 +567,7 @@ These are only in the settings file: every setting taken out of the window is he
 | `features.meeting.presentationSeconds` | Longest caption in Subtitles | `0` (3); `3`, `5`, `8` |
 | `features.translate.fallback` | Translate asks first | `""` (none); a language model id |
 | `features.tasksOn` | Vocode | `true`; `false` disables Vocode |
-| `features.cardSizes` | Size a card opens at | `{}`; `transcribe`, `translate`, `rewrite` → `0` small to `3` fill |
+| `features.cardSizes` | Size a card opens at | `{}`; shared `recording` → `0` small to `3` fill |
 | `features.sessions` | Shortcuts of sessions 1 to 3 | four shortcuts; the first three are only here |
 | `features.meeting.powerSavingModel` | Model of power-saving meetings | `""` (`ane.cohere-2b`); `ane.cohere-nano` |
 | `features.meeting.powerSavingLiveOnly` | Power-saving meetings keep the live transcript | `false` |

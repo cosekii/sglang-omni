@@ -22,17 +22,17 @@ import (
 	"github.com/sgl-project/sglang-omni/Voxt/internal/store"
 )
 
-// TestCardSizes: a feature's page sets its own answer card size; a larger
-// card is wider, and any card grows with a long answer to the work
-// area's height, its ink still from padding to padding. The other features keep theirs
-// (#3644 FB41: a long explanation read badly in the small card).
+// TestCardSizes: one shared answer-card size makes every feature wider; any
+// card grows with a long answer to the work area's height, its ink still
+// from padding to padding. This intentionally supersedes #3644 FB41's
+// per-feature widths while leaving the card switches alone.
 func TestCardSizes(t *testing.T) {
 	if hotkey.Transcribe != string(store.KindTranscribe) || hotkey.Translate != string(store.KindTranslate) || hotkey.Rewrite != string(store.KindRewrite) {
 		t.Fatal("Features.CardSizes's keys: the pages' feature ids are not store.Kind's")
 	}
 	a, _ := pageTester(t, "/rewrite")
 	a.setCardSize(hotkey.Rewrite, 2)
-	if got := a.settings.Get().Features.CardSizes; got[hotkey.Rewrite] != 2 || len(got) != 1 {
+	if got := a.settings.Get().Features.CardSizes; got[recordingSizeKey] != 2 || len(got) != 1 {
 		t.Fatalf("card sizes %v", got)
 	}
 	long := strings.Repeat("A goroutine is a lightweight thread managed by the Go runtime. ", 90)
@@ -40,7 +40,7 @@ func TestCardSizes(t *testing.T) {
 	for _, c := range []struct {
 		kind store.Kind
 		size layout.CardSize
-	}{{store.KindRewrite, layout.CardSizes[2]}, {store.KindTranslate, layout.CardSize{W: layout.CardLongW}}} {
+	}{{store.KindRewrite, layout.CardSizes[2]}, {store.KindTranslate, layout.CardSizes[2]}} {
 		a.answer = answerCard{open: true, kind: c.kind, text: long}
 		want := layout.CardChrome + a.cardBodyMax(a.cachedCardRef())
 		if w, h, _ := a.cardSize(); w != c.size.W || h != want {
@@ -111,8 +111,8 @@ func TestCardResizesFromItsEdges(t *testing.T) {
 		t.Errorf("the left edge drag moved the right edge to %d from %d", right, from.X+from.Width)
 	}
 	want := settings.CardFrame{W: w + 80, H: h}
-	if got := a.settings.Get().Features.CardFrames; got[hotkey.Rewrite] != want || len(got) != 1 {
-		t.Fatalf("saved frames %v, want rewrite %v", got, want)
+	if got := a.settings.Get().Features.CardFrames; got[recordingSizeKey].W != want.W || got[hotkey.Rewrite].H != want.H || len(got) != 2 {
+		t.Fatalf("saved frames %v, want shared width %d and rewrite height %d", got, want.W, want.H)
 	}
 	a.closeAnswer()
 	open()
@@ -121,7 +121,7 @@ func TestCardResizesFromItsEdges(t *testing.T) {
 	}
 	a.setCardSize(hotkey.Rewrite, 1)
 	open()
-	if got := a.settings.Get().Features.CardFrames; len(got) != 0 || a.ov.w != layout.CardSizes[1].W {
+	if got := a.settings.Get().Features.CardFrames; got[recordingSizeKey].W != 0 || a.ov.w != layout.CardSizes[1].W {
 		t.Errorf("after the page picked Medium: frames %v, the card %d wide", got, a.ov.w)
 	}
 }
@@ -375,9 +375,15 @@ func TestCardResizesFromEveryEdgeAndCorner(t *testing.T) {
 			}
 			tt.Release(x+test.dx, y+test.dy)
 			frames(tt)
-			got := a.settings.Get().Features.CardFrames[hotkey.Rewrite]
-			if got.W != wantW || test.edges&(cardEdgeTop|cardEdgeBottom) != 0 && got.H != wantH {
-				t.Fatalf("saved %+v, want the dragged %dx%d", got, wantW, wantH)
+			saved := a.settings.Get().Features.CardFrames
+			gotW, gotH := saved[recordingSizeKey].W, saved[hotkey.Rewrite].H
+			widthChanged := test.edges&(cardEdgeLeft|cardEdgeRight) != 0
+			heightChanged := test.edges&(cardEdgeTop|cardEdgeBottom) != 0
+			if widthChanged && gotW != wantW || !widthChanged && gotW != 0 {
+				t.Fatalf("saved shared width %d, want %d (width changed: %t)", gotW, wantW, widthChanged)
+			}
+			if heightChanged && gotH != wantH || !heightChanged && gotH != 0 {
+				t.Fatalf("saved feature height %d, want %d (height changed: %t)", gotH, wantH, heightChanged)
 			}
 			a.closeAnswer()
 			open()
@@ -388,11 +394,12 @@ func TestCardResizesFromEveryEdgeAndCorner(t *testing.T) {
 	}
 }
 
-// setCardSize sets a card's step in features.cardSizes, which only the settings file has now.
-func (a *app) setCardSize(feature string, step int) {
+// setCardSize sets the shared card step in features.cardSizes, which only
+// the settings file has now. Picking a size clears the shared dragged width.
+func (a *app) setCardSize(_ string, step int) {
 	a.updateSettings(func(s *settings.Settings) {
-		delete(s.Features.CardFrames, feature)
-		s.Features.CardSizes = map[string]int{feature: step}
+		delete(s.Features.CardFrames, recordingSizeKey)
+		s.Features.CardSizes = map[string]int{recordingSizeKey: step}
 	})
 	a.overlayRestyle()
 }

@@ -43,6 +43,11 @@ func TestPillWorkingControlsFitFromThePreview(t *testing.T) {
 				if !wordOK || !buttonOK {
 					t.Fatalf("word=%+v (%t), button=%+v (%t)", word, wordOK, button, buttonOK)
 				}
+				wordMiddle, buttonMiddle := word.Y+word.H/2, button.Y+button.H/2
+				t.Logf("settled centerlines: word=%v button=%v", wordMiddle, buttonMiddle)
+				if wordMiddle < buttonMiddle-1 || wordMiddle > buttonMiddle+1 {
+					t.Errorf("word centerline = %v, Use transcript centerline = %v; they must align after the working state settles", wordMiddle, buttonMiddle)
+				}
 				availableLeft := float32(layout.Pad + layout.WorkPadX)
 				availableRight := button.X - layout.WorkGap
 				wantCenter := (availableLeft + availableRight) / 2

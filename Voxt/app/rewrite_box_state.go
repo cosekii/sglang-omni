@@ -355,8 +355,6 @@ func (a *app) boxFace() (int, int) {
 	w := a.boxSizeW()
 	if a.box.resize.edges != 0 {
 		w = a.box.resize.frame.W
-	} else if frame := a.prefs.Features.CardFrames[string(store.KindRewrite)]; frame.W > 0 {
-		w, _ = layout.FitFace(frame.W, 0, layout.AnswerW, 0, a.box.area, a.prefs.Overlay.Margin)
 	}
 	if a.prefs.Features.SessionsOn && a.box.resize.edges == 0 {
 		w = a.sessionWidth(a.box.area)
@@ -396,7 +394,7 @@ func (a *app) boxFit(h float32) {
 // the recording bar owns the width, as it does for the other answer cards.
 func (a *app) boxSizeW() int {
 	kind := string(store.KindRewrite)
-	_, picked := a.prefs.Features.CardSizes[kind]
+	_, picked := a.prefs.Features.CardSizes[recordingSizeKey]
 	var frame settings.CardFrame
 	if !picked {
 		frame = a.cardFrame(recordingSizeKey)

@@ -90,14 +90,12 @@ type Features struct {
 	// page's shortcut is off; its settings and saved data stay. The other
 	// ids, of features that had a page until 12-2026, are ignored.
 	Hidden []string `json:"hidden,omitempty"`
-	// CardSizes are the answer card's sizes by feature (store.Kind:
-	// transcribe, translate, rewrite), 0 small, 1
-	// medium, 2 large, 3 fill (layout.CardSizes); each feature its own
-	// (#3644 FB41).
+	// CardSizes stores the voice card's size under CardWidthKey. The three
+	// features share it (0 small, 1 medium, 2 large, 3 fill); heights stay
+	// independent. Older per-feature values migrate in migrateCardWidth.
 	CardSizes map[string]int `json:"cardSizes,omitempty"`
-	// CardFrames are the answer card's sizes by feature, as the user
-	// dragged its edges (wall 145): each overrides that feature's
-	// CardSizes until a size is picked on the feature's page.
+	// CardFrames stores the voice card's dragged width under CardWidthKey,
+	// overriding CardSizes. A feature's own entry keeps only its height.
 	CardFrames map[string]CardFrame `json:"cardFrames,omitempty"`
 }
 
@@ -130,9 +128,79 @@ func (f Features) IsHidden(id string) bool {
 // CardSizeSteps is how many sizes the answer card has.
 const CardSizeSteps = 4
 
-// CardSize is the answer card's size for feature kind, 0 to
-// CardSizeSteps-1 (Features.CardSizes).
-func (f Features) CardSize(kind string) int { return min(max(f.CardSizes[kind], 0), CardSizeSteps-1) }
+// CardWidthKey is the one width shared by Transcribe, Translate, Rewrite,
+// the recording bar and the working state. Heights remain per feature.
+const CardWidthKey = "recording"
+
+// cardWidthKinds are the old per-feature width keys, in migration order.
+// The first value a user had is the one that survives.
+var cardWidthKinds = [...]string{"transcribe", "translate", "rewrite"}
+
+// migrateCardWidth folds the old per-feature widths into CardWidthKey.
+// It is safe on every load and every update: after the first pass no legacy
+// widths remain. A height-only entry is preserved, including its zero W.
+func migrateCardWidth(f *Features) {
+	shared := f.CardFrames[CardWidthKey]
+	legacyDrag, legacySize := false, false
+	for _, kind := range cardWidthKinds {
+		if frame := f.CardFrames[kind]; frame.W > 0 {
+			shared.W, legacyDrag = frame.W, true
+			break
+		}
+	}
+	for _, kind := range cardWidthKinds {
+		if step, ok := f.CardSizes[kind]; ok {
+			f.CardSizes[CardWidthKey] = step
+			legacySize = true
+			break
+		}
+	}
+	if legacySize && !legacyDrag {
+		// A legacy size step was the selected width. The older recording
+		// frame must not silently override it on the next load.
+		shared.W = 0
+	}
+	if shared.W > 0 || shared.H > 0 {
+		if f.CardFrames == nil {
+			f.CardFrames = map[string]CardFrame{}
+		}
+		f.CardFrames[CardWidthKey] = shared
+	} else {
+		delete(f.CardFrames, CardWidthKey)
+	}
+	for _, kind := range cardWidthKinds {
+		frame := f.CardFrames[kind]
+		frame.W = 0
+		if frame.H == 0 {
+			delete(f.CardFrames, kind)
+		} else {
+			f.CardFrames[kind] = frame
+		}
+	}
+	if len(f.CardFrames) == 0 {
+		f.CardFrames = nil
+	}
+
+	for _, kind := range cardWidthKinds {
+		delete(f.CardSizes, kind)
+	}
+	if len(f.CardSizes) == 0 {
+		f.CardSizes = nil
+	}
+}
+
+// CardSize is the voice card's shared size, 0 to CardSizeSteps-1. The
+// feature argument is retained for the existing feature-page callers; it no
+// longer selects a different width.
+func (f Features) CardSize(kind string) int {
+	step, shared := f.CardSizes[CardWidthKey]
+	if !shared {
+		// Pure view-state callers can still hold a legacy document that has
+		// not passed through Migrate. Read its value without changing it.
+		step = f.CardSizes[kind]
+	}
+	return min(max(step, 0), CardSizeSteps-1)
+}
 
 // ShowsCard reports whether feature kind ("transcribe", "translate",
 // "rewrite") shows its results in the answer card: each feature's own

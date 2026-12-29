@@ -420,6 +420,7 @@ func Migrate(data []byte) (Settings, error) {
 	migrateNoteKeys(data, &s.Features)
 	migrateSessionKeys(data, &s.Features)
 	migrateShowCard(data, &s.Features)
+	migrateCardWidth(&s.Features)
 	migratePanelPlace(&s)
 	migrateReadingFont(data, &s)
 	migrateReturnFinishes(data, &s.Features)

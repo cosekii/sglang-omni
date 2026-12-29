@@ -119,9 +119,9 @@ func sessionOverlayView(
 	context.SetTheme(sessionCardTheme(layoutState.Palette, layoutState.CardTint, layoutState.DarkFace, layoutState.BlackFace, state.Mode == ovAnswer))
 	defer context.Root().Background(ui.Transparent)
 	sessionOverlayMeasure(context, state, layoutState, onMeasured)
-	if layoutState.Reveal && onReveal != nil {
-		onReveal()
-	}
+	// onReveal is intentionally not called here. The native window reveals
+	// through ovRevealMax after measurements have had a chance to settle;
+	// revealing on the first draw makes an unmeasured card visible.
 	if !animation.Motion {
 		context.DisableAnimations()
 	}

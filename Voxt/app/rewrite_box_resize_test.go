@@ -23,7 +23,7 @@ func TestRewriteBoxResizesFromItsEdges(t *testing.T) {
 		t.Fatalf("right edge: %+v, from %+v", got, from)
 	}
 	a.endBoxResize()
-	if got := a.prefs.Features.CardFrames[string(store.KindRewrite)]; got.W != w+80 || got.H != 0 {
+	if got := a.prefs.Features.CardFrames[recordingSizeKey]; got.W != w+80 || got.H != 0 {
 		t.Errorf("saved %+v, want %d wide and the height left to the content", got, w+80)
 	}
 	from = a.boxFrame()
@@ -37,7 +37,7 @@ func TestRewriteBoxResizesFromItsEdges(t *testing.T) {
 		t.Errorf("let go: %+v, dragged to %+v", got, moved)
 	}
 	a.setCardSize(string(store.KindRewrite), 1)
-	if _, kept := a.prefs.Features.CardFrames[string(store.KindRewrite)]; kept {
+	if _, kept := a.prefs.Features.CardFrames[recordingSizeKey]; kept {
 		t.Error("a size picked on Rewrite's page kept the dragged size")
 	}
 }

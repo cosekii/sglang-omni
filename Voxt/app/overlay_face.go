@@ -270,7 +270,7 @@ func pillWorkingCapsule(c *ui.Context, state *sessionOverlayViewState, look pill
 			if overCancel {
 				right = layout.WorkPadX
 			}
-			ui.Box(c).Absolute().Left(layout.WorkPadX).Right(right).PassThrough().Justify(ui.Center).AlignItems(ui.Center).Children(word)
+			ui.Box(c).Absolute().Left(layout.WorkPadX).Right(right).Height(layout.WorkH).PassThrough().Justify(ui.Center).AlignItems(ui.Center).Children(word)
 		} else {
 			word()
 		}
@@ -496,44 +496,41 @@ func overlayNotice(c *ui.Context, notice *sessionNoticeViewState, radius, alpha 
 }
 
 // pillQuote is the recording's quote of the selection it goes over: a
-// chip on one line, in the face's secondary text, its end fading out
-// where it does not fit (no ellipsis).
+// chip on one line, in the face's secondary text. A quote that does not
+// fit ends in an ellipsis instead of being clipped without a signal.
+// quoteEllipsis truncates at the chip's maximum text width. MyGo still
+// applies its own ellipsis when a narrow parent leaves even less room.
+func quoteEllipsis(text string, width float32, measure func(string) float32) string {
+	if measure(text) <= width {
+		return text
+	}
+	runes := []rune(text)
+	lo, hi := 0, len(runes)
+	best := "…"
+	for lo <= hi {
+		mid := (lo + hi) / 2
+		candidate := string(runes[:mid]) + "…"
+		if measure(candidate) <= width {
+			best = candidate
+			lo = mid + 1
+		} else {
+			hi = mid - 1
+		}
+	}
+	return best
+}
+
 func pillQuote(c *ui.Context, quote string) {
 	measure := func(t string) float32 { w, _ := c.MeasureText(0, pillQuoteText(t).span()); return w }
 	full := measure(quote)
-	inner := quoteChipW(full) - 2*layout.QuotePadX - layout.QuoteIconW
 	k := tok(c.Theme())
 	color := k.Text2
-	spans := []ui.Span{{Text: quote, Size: layout.QuoteSize, Color: color}}
-	if full+2*layout.QuotePadX+layout.QuoteIconW > layout.QuoteMaxW {
-		spans = tailFadeSpans(quote, inner, color, measure)
-	}
+	textWidth := float32(layout.QuoteMaxW - 2*layout.QuotePadX - layout.QuoteIconW)
+	display := quoteEllipsis(quote, textWidth, measure)
 	ui.Row(c.Key("ov-quote")).Width(quoteChipW(full)).Height(layout.QuoteH).Shrink(1).MinWidth(min(quoteChipW(full), layout.QuoteMinW)).
 		Padding(0, layout.QuotePadX).AlignItems(ui.Center).Clip().Radius(vRadiusKey).Background(k.Fill).
 		Label(i18n.T("Selected: %s", quote)).Children(func() {
 		ui.Icon(c, icons.TextSquare.Linear).Size(12, 12).TextColor(k.Text3).Margin(0, layout.QuoteIconW-12, 0, 0).Shrink(0)
-		ui.RichText(c, spans...).NoWrap().Shrink(0)
+		ui.Text(c, display).FontSize(layout.QuoteSize).TextColor(color).SingleLine().Shrink(1).MinWidth(0).Ellipsis("…")
 	})
-}
-
-// tailFadeSpans are the letters of text that fit in width (measure telling
-// how wide a part of it is), the ones in the last layout.FadeW fading out
-// towards the edge.
-func tailFadeSpans(text string, width float32, color ui.Color, measure func(string) float32) []ui.Span {
-	r := []rune(text)
-	var spans []ui.Span
-	start := float32(0)
-	for i := range r {
-		end := measure(string(r[:i+1]))
-		if start >= width {
-			break
-		}
-		a := float32(1)
-		if mid := (start + end) / 2; mid > width-layout.FadeW {
-			a = max(0.1, (width-mid)/layout.FadeW)
-		}
-		spans = append(spans, ui.Span{Text: string(r[i]), Size: layout.QuoteSize, Color: color.Alpha(a)})
-		start = end
-	}
-	return spans
 }

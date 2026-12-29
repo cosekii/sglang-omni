@@ -120,15 +120,36 @@ func (a *app) saveCardFrame(key string, frame settings.CardFrame, changedWidth b
 		if s.Features.CardFrames == nil {
 			s.Features.CardFrames = map[string]settings.CardFrame{}
 		}
-		if key == "task" && s.Features.SessionsOn && !changedWidth {
-			frame.W = s.Features.CardFrames[key].W
+		if key == "task" {
+			if s.Features.SessionsOn && !changedWidth {
+				frame.W = s.Features.CardFrames[key].W
+			}
+			s.Features.CardFrames[key] = frame
+			if changedWidth && s.Features.SessionsOn {
+				rewrite := s.Features.CardFrames[string(store.KindRewrite)]
+				rewrite.W = frame.W
+				s.Features.CardFrames[string(store.KindRewrite)] = rewrite
+			}
+			return
 		}
-		s.Features.CardFrames[key] = frame
-		if changedWidth && key == "task" && s.Features.SessionsOn {
-			rewrite := s.Features.CardFrames[string(store.KindRewrite)]
-			rewrite.W = frame.W
-			s.Features.CardFrames[string(store.KindRewrite)] = rewrite
+		if !isVoiceCardSizeKey(key) {
+			s.Features.CardFrames[key] = frame
+			return
 		}
+		saved := frame
+		if key != recordingSizeKey {
+			// A feature owns its height only. Its width is the one shared
+			// recording width, saved by the drag whichever card held it.
+			if changedWidth {
+				shared := s.Features.CardFrames[recordingSizeKey]
+				shared.W = frame.W
+				s.Features.CardFrames[recordingSizeKey] = shared
+			}
+			// updateSettings runs this closure on the UI and background
+			// threads: never mutate the captured frame between those runs.
+			saved.W = 0
+		}
+		s.Features.CardFrames[key] = saved
 	})
 }
 
