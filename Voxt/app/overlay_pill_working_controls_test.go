@@ -81,7 +81,7 @@ func TestPillWorkingWordCentersWithoutButtons(t *testing.T) {
 			Kind: "translate", Title: "Translating", WorkingLabel: "Translating",
 		}}
 		tt := hudTester(func(c *ui.Context) {
-			overlayPill(c, &state, pillLook{w: 400}, a)
+			overlayPill(c, &state, pillLook{w: 400, h: 120}, a)
 		}, 400, 120)
 		frames(tt)
 		r, ok := tt.Find("Translating")

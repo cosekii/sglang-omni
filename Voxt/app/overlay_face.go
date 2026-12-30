@@ -124,6 +124,9 @@ type pillLook struct {
 	w      int
 	// linesW and linesH are the room of the live text in lines.
 	linesW, linesH float32
+	// h is the working capsule's actual height. A taller card centers its
+	// working word in the whole capsule rather than in a fixed row.
+	h int
 }
 
 // linesRoom is that room in a face of w by h: eight lines, or the whole lines
@@ -276,7 +279,11 @@ func pillWorkingCapsule(c *ui.Context, state *sessionOverlayViewState, look pill
 			} else {
 				// With no action buttons, the word belongs in the middle of
 				// the whole capsule, even when it is taller than WorkH.
-				wordLayer = wordLayer.Top(0).Bottom(0)
+				height := look.h
+				if height <= 0 {
+					height = layout.WorkH
+				}
+				wordLayer = wordLayer.Height(float32(height))
 			}
 			wordLayer.PassThrough().Justify(ui.Center).AlignItems(ui.Center).Children(word)
 		} else {
