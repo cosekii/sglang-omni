@@ -134,6 +134,17 @@ func TestTranslatePreviewSaysItWorks(t *testing.T) {
 						if delta := r.X + r.W/2 - float32(a.ov.frame.Width)/2; !ok || delta < -1 || delta > 1 {
 							t.Errorf("%s: the working word at %+v, want it centered in %d", state, r, a.ov.frame.Width)
 						}
+						if ok {
+							vertical := r.Y + r.H/2 - float32(a.ov.frame.Height)/2
+							t.Logf("%s: working word vertical offset = %v, frame height = %d, face height = %d", state, vertical, a.ov.frame.Height, a.ov.h)
+							if liveLines {
+								if vertical > -1 {
+									t.Errorf("%s: the working word left the preview's top row", state)
+								}
+							} else if vertical < -1 || vertical > 1 {
+								t.Errorf("%s: the working word is %v pt off the frame's vertical center", state, vertical)
+							}
+						}
 						if _, found := tt.Find(i18n.T("Stop")); found {
 							t.Errorf("%s: Stop shows with nothing to stop", state)
 						}
