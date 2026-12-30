@@ -276,7 +276,7 @@ func pillWorkingCapsule(c *ui.Context, state *sessionOverlayViewState, look pill
 			} else {
 				// With no action buttons, the word belongs in the middle of
 				// the whole capsule, even when it is taller than WorkH.
-				wordLayer = wordLayer.Fill()
+				wordLayer = wordLayer.Top(0).Bottom(0)
 			}
 			wordLayer.PassThrough().Justify(ui.Center).AlignItems(ui.Center).Children(word)
 		} else {
