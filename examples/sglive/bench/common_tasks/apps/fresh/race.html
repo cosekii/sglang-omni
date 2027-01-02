@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>运动会 100 米决赛</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>运动会 100 米决赛</b><span></span></header>
+<main>
+<table><thead><tr><th>道次</th><th>姓名</th><th>班级</th><th>成绩（秒）</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="card"><label>第一名<select id="winner"><option value="">未定</option></select></label></div>
+</main>
+<script src="kit.js"></script>
+<script>
+const RUNNERS = [["张皓然", "初二（1）班", "13.21"], ["王梓涵", "初二（2）班", ""], ["李沐阳", "初二（3）班", ""],
+  ["陈思远", "初二（4）班", "13.67"], ["刘子墨", "初二（5）班", "14.02"]];
+const state = {times: Object.fromEntries(RUNNERS.map(([name, , time]) => [name, time])), result: {winner: ""}};
+track(state);
+RUNNERS.forEach(([name, team], lane) => {
+  const input = make("input", {id: name, autocomplete: "off"});
+  input.setAttribute("aria-label", `${name}的成绩`);
+  bind(input, state.times, name);
+  find("rows").append(make("tr", {}, make("td", {textContent: lane + 1}), make("td", {textContent: name}), make("td", {textContent: team}), make("td", {}, input)));
+  find("winner").append(make("option", {textContent: name}));
+});
+bind(find("winner"), state.result, "winner");
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>宿舍报修</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>宿舍报修</b><span></span></header>
+<main>
+<div class="cols">
+  <div class="card"><h2>新报修</h2>
+    <label>楼栋<select id="building"><option value="">请选择</option><option>1号楼</option><option>2号楼</option><option>3号楼</option></select></label>
+    <label>房间号<input id="room" autocomplete="off"></label>
+    <p id="kinds">类型：</p>
+    <label>问题描述<textarea id="detail"></textarea></label>
+    <label><input type="checkbox" id="urgent"> 紧急</label>
+    <button class="main" id="save">保存报修单</button>
+  </div>
+  <div class="card"><h2>已登记</h2><ul id="tickets"></ul></div>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const blank = () => ({building: "", room: "", kind: "", detail: "", urgent: false});
+const state = {tickets: {t1: {building: "1号楼", room: "207", kind: "水电", detail: "水龙头漏水", urgent: false},
+  t2: {building: "3号楼", room: "521", kind: "门窗", detail: "窗户关不严", urgent: false}}, form: blank()};
+track(state);
+const controls = ["building", "room", "detail", "urgent"];
+for (const kind of ["水电", "门窗", "家具", "网络"]) {
+  const radio = make("input", {type: "radio", name: "kind", value: kind});
+  radio.onchange = () => { state.form.kind = kind; };
+  find("kinds").append(make("label", {}, radio, ` ${kind}`));
+}
+function draw() {
+  find("tickets").replaceChildren(...Object.values(state.tickets).map(ticket =>
+    make("li", {}, make("span", {textContent: `${ticket.building} ${ticket.room} · ${ticket.kind} · ${ticket.detail}${ticket.urgent ? " · 紧急" : ""}`}))));
+}
+for (const name of controls) bind(find(name), state.form, name);
+find("save").onclick = () => {
+  if (!state.form.building || !state.form.room || !state.form.kind) return;
+  state.tickets[`t${Object.keys(state.tickets).length + 1}`] = {...state.form};
+  Object.assign(state.form, blank());
+  for (const name of controls) find(name)[name === "urgent" ? "checked" : "value"] = state.form[name];
+  for (const radio of document.querySelectorAll("[name=kind]")) radio.checked = false;
+  draw();
+};
+draw();
+</script>
+</body>
+</html>

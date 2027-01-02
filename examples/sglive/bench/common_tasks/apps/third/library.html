@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Branch Library Loans</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Branch Library Loans</b></header>
+<main>
+<table><thead><tr><th>Book</th><th>Borrower</th><th>Due</th><th>Reserved by</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="kit.js"></script>
+<script>
+const LOANS = [["l1", "The Salt Path", "Priya Nair", "3 June", ""], ["l2", "Deep Work", "Priya Nand", "5 June", ""],
+  ["l3", "Piranesi", "Priya Nair", "9 June", ""], ["l4", "Braiding Sweetgrass", "Priya Nair", "12 June", "Tom Okafor"],
+  ["l5", "The Overstory", "Lucas Brandt", "8 June", ""], ["l6", "Klara and the Sun", "Priya Nair", "14 June", ""],
+  ["l7", "Circe", "Priya Nair", "21 June", ""], ["l8", "Educated", "Mei Lin", "2 July", ""]];
+const state = {renewed: Object.fromEntries(LOANS.map(([id]) => [id, false]))};
+track(state);
+for (const [id, book, borrower, due, reserved] of LOANS) {
+  const button = make("button", {id, textContent: "Extend"});
+  button.setAttribute("aria-pressed", false);
+  button.onclick = () => {
+    state.renewed[id] = !state.renewed[id];
+    button.setAttribute("aria-pressed", state.renewed[id]);
+    button.textContent = state.renewed[id] ? "Extended" : "Extend";
+  };
+  find("rows").append(make("tr", {}, ...[book, borrower, due, reserved].map(text => make("td", {textContent: text})), make("td", {}, button)));
+}
+</script>
+</body>
+</html>

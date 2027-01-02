@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week Planner</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Week Planner</b></header>
+<main>
+<canvas id="canvas" width="880" height="580"></canvas>
+</main>
+<script src="kit.js"></script>
+<script>
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"], WIDTH = 160, HEIGHT = 60, LEFT = 80, TOP = 40;
+const state = {blocks: {"Chemistry lab": "Mon 10:00", "Chemistry lecture": "Tue 14:00", "Choir practice": "Wed 11:00",
+  "Maths tutorial": "Thu 09:00", "Swimming": "Fri 13:00"}};
+track(state);
+const canvas = find("canvas"), pen = canvas.getContext("2d");
+let held = null, pointer = null;
+const corner = slot => [LEFT + DAYS.indexOf(slot.slice(0, 3)) * WIDTH, TOP + (parseInt(slot.slice(4)) - 9) * HEIGHT];
+function slotAt({offsetX: x, offsetY: y}) {
+  const day = DAYS[Math.floor((x - LEFT) / WIDTH)], hour = 9 + Math.floor((y - TOP) / HEIGHT);
+  return day && hour >= 9 && hour <= 17 ? `${day} ${String(hour).padStart(2, "0")}:00` : null;
+}
+const nameAt = slot => Object.keys(state.blocks).find(name => state.blocks[name] === slot);
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.font = "15px system-ui";
+  pen.strokeStyle = "#ded7cb";
+  pen.fillStyle = "#23201b";
+  DAYS.forEach((day, column) => pen.fillText(day, LEFT + column * WIDTH + 65, 25));
+  for (let row = 0; row < 9; row++) {
+    pen.fillText(`${String(9 + row).padStart(2, "0")}:00`, 20, TOP + row * HEIGHT + 20);
+    DAYS.forEach((day, column) => pen.strokeRect(LEFT + column * WIDTH, TOP + row * HEIGHT, WIDTH, HEIGHT));
+  }
+  for (const [name, slot] of Object.entries(state.blocks)) {
+    const [x, y] = name === held ? [pointer.offsetX - WIDTH / 2, pointer.offsetY - HEIGHT / 2] : corner(slot);
+    pen.fillStyle = "#dcebe0";
+    pen.fillRect(x + 4, y + 4, WIDTH - 8, HEIGHT - 8);
+    pen.fillStyle = "#23201b";
+    pen.fillText(name, x + 14, y + 35);
+  }
+}
+canvas.onpointerdown = event => { held = nameAt(slotAt(event)) ?? null; pointer = event; canvas.setPointerCapture(event.pointerId); };
+canvas.onpointermove = event => { if (held) { pointer = event; draw(); } };
+canvas.onpointerup = event => {
+  const slot = slotAt(event);
+  if (held && slot && !nameAt(slot)) state.blocks[held] = slot;
+  held = null;
+  draw();
+};
+draw();
+</script>
+</body>
+</html>

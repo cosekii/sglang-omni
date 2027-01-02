@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>星河影城 3 号厅选座</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#hall div { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px; } #hall button { width: 74px; height: 44px; padding: 0; } #hall button[aria-pressed=true] { background: #2f4b3c; color: #fff; }
+</style>
+</head>
+<body>
+<header><b>星河影城 3 号厅选座</b><span></span></header>
+<main>
+<p style="text-align:center">银幕在这一侧</p>
+<div id="hall"></div>
+</main>
+<script src="kit.js"></script>
+<script>
+const SOLD = ["r4s4", "r5s7", "r6s5", "r6s6", "r7s2", "r8s8"];
+const state = {seats: {}};
+for (let row = 3; row <= 8; row++) for (let seat = 1; seat <= 9; seat++) state.seats[`r${row}s${seat}`] = SOLD.includes(`r${row}s${seat}`) ? "已售" : "可选";
+track(state);
+for (let row = 3; row <= 8; row++) {
+  const line = make("div", {}, make("b", {textContent: `${row} 排`}));
+  for (let seat = 1; seat <= 9; seat++) {
+    const id = `r${row}s${seat}`;
+    const button = make("button", {id, textContent: state.seats[id] === "已售" ? "已售" : `${seat}座`, disabled: state.seats[id] === "已售", onclick: () => {
+      state.seats[id] = state.seats[id] === "可选" ? "已选" : "可选";
+      button.setAttribute("aria-pressed", state.seats[id] === "已选");
+    }});
+    button.setAttribute("aria-label", `${row}排${seat}座`);
+    line.append(button);
+  }
+  find("hall").append(line);
+}
+</script>
+</body>
+</html>

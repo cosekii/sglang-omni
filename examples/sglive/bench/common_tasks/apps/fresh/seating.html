@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>婚宴座位表</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.card button { margin: 0 8px 8px 0; width: 150px; }
+</style>
+</head>
+<body>
+<header><b>婚宴座位表</b><span></span></header>
+<main>
+<p>先点一个座位，再点另一个座位，两人就会对调。</p>
+<div class="cols" id="tables"></div>
+</main>
+<script src="kit.js"></script>
+<script>
+const TABLES = [["何秀英", "周建军", "吴桂芳", "郑海涛", "冯丽娜", ""], ["孙志强", "马晓梅", "朱文博", "胡雪", "林国栋", "高敏"],
+  ["郭俊杰", "周建国", "罗婷婷", "梁伟", "", "宋佳"], ["唐磊", "韩冰", "曹颖", "许志远", "邓丽君", "萧然"]];
+const state = {seats: {}};
+TABLES.forEach((names, table) => names.forEach((name, seat) => { state.seats[`t${table + 1}s${seat + 1}`] = name; }));
+track(state);
+let picked = null;
+function draw() {
+  find("tables").replaceChildren(...TABLES.map((names, table) => make("div", {className: "card"}, make("h2", {textContent: `${table + 1} 号桌`}),
+    ...names.map((_, seat) => {
+      const id = `t${table + 1}s${seat + 1}`;
+      const button = make("button", {id, textContent: state.seats[id] || "空位", onclick: () => {
+        if (picked && picked !== id) {
+          [state.seats[picked], state.seats[id]] = [state.seats[id], state.seats[picked]];
+          picked = null;
+        } else {
+          picked = picked ? null : id;
+        }
+        draw();
+      }});
+      button.setAttribute("aria-pressed", picked === id);
+      return button;
+    }))));
+}
+draw();
+</script>
+</body>
+</html>

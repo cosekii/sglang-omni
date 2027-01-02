@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writing desk</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  #tools { display: flex; gap: 8px; margin-bottom: 14px; }
+  #panel { display: flex; align-items: end; gap: 10px; }
+  #panel label { flex: 1; margin: 0; }
+  #panel[hidden] { display: none; }
+  #paper { min-height: 420px; padding: 30px 60px; }
+  .block { min-height: 34px; padding: 4px 0; font-size: 19px; outline: 0; }
+  .block[data-kind=heading] { font-size: 26px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header><b id="title"></b></header>
+<main>
+  <div id="tools"></div>
+  <div id="panel" class="card" hidden><label><span id="address-label"></span><input id="address" autocomplete="off"></label><button id="apply" class="main"></button></div>
+  <div id="paper" class="card"></div>
+</main>
+<script src="kit.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

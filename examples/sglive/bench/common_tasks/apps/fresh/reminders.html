@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Houseplant Reminders</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Houseplant Reminders</b><span></span></header>
+<main>
+<table><thead><tr><th>Plant</th><th>Water</th><th>Reminder on</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="kit.js"></script>
+<script>
+const plant = (every, on) => ({every, on});
+const state = {plants: {Fern: plant("Every 5 days", true), Cactus: plant("Every 30 days", true), Orchid: plant("Every 7 days", true), Monstera: plant("Every 10 days", false)}};
+track(state);
+for (const [name, one] of Object.entries(state.plants)) {
+  const select = make("select", {id: name}, ...[3, 5, 7, 10, 14, 30].map(days => make("option", {textContent: `Every ${days} days`})));
+  const box = make("input", {id: `${name}-on`, type: "checkbox"});
+  select.setAttribute("aria-label", `${name} watering`);
+  box.setAttribute("aria-label", `${name} reminder on`);
+  bind(select, one, "every");
+  bind(box, one, "on");
+  find("rows").append(make("tr", {}, make("th", {textContent: name}), make("td", {}, select), make("td", {}, box)));
+}
+</script>
+</body>
+</html>

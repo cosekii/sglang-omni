@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raised Bed Planner</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Raised Bed Planner</b><span></span></header>
+<main>
+<p id="tools">Pick a plant, then click a square: </p>
+<canvas id="canvas" width="960" height="520"></canvas>
+</main>
+<script src="kit.js"></script>
+<script>
+const canvas = find("canvas"), pen = canvas.getContext("2d");
+const at = event => [Math.round(event.offsetX), Math.round(event.offsetY)];
+
+const BEDS = {North: [60, 40], East: [560, 40], West: [60, 290], South: [560, 290]};
+const PLANTS = {north_1: "Carrot", north_2: "", north_3: "Lettuce", north_4: "Lettuce", north_5: "", north_6: "Carrot",
+  east_1: "Tomato", east_2: "Tomato", east_3: "", east_4: "Basil", east_5: "", east_6: "",
+  west_1: "", west_2: "Lettuce", west_3: "", west_4: "", west_5: "Basil", west_6: "",
+  south_1: "Lettuce", south_2: "Basil", south_3: "", south_4: "", south_5: "Carrot", south_6: "Tomato"};
+const COLOURS = {Tomato: "#f3a29a", Basil: "#a9d99a", Carrot: "#f7c27a", Lettuce: "#d6efb0", "": "#efe8da"};
+const state = {squares: {...PLANTS}};
+track(state);
+let tool = "";
+const corner = id => {
+  const [bed, number] = id.split("_"), [left, top] = BEDS[bed[0].toUpperCase() + bed.slice(1)];
+  return [left + ((number - 1) % 3) * 110, top + Math.floor((number - 1) / 3) * 90];
+};
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.textAlign = "center";
+  for (const [id, plant] of Object.entries(state.squares)) {
+    const [x, y] = corner(id);
+    pen.fillStyle = COLOURS[plant];
+    pen.fillRect(x, y, 104, 84);
+    pen.strokeRect(x, y, 104, 84);
+    pen.fillStyle = "#23201b";
+    pen.font = "17px system-ui";
+    pen.fillText(plant, x + 52, y + 48);
+  }
+  pen.font = "bold 20px system-ui";
+  for (const [name, [left, top]] of Object.entries(BEDS)) pen.fillText(`${name} bed`, left + 162, top - 12);
+}
+for (const plant of ["Tomato", "Basil", "Carrot", "Lettuce", "Clear"]) {
+  const button = make("button", {id: plant, textContent: plant, onclick: () => {
+    tool = plant;
+    for (const other of find("tools").querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
+  }});
+  find("tools").append(button, " ");
+}
+canvas.onclick = event => {
+  const [x, y] = at(event);
+  const id = Object.keys(state.squares).find(one => { const [left, top] = corner(one); return x >= left && x < left + 104 && y >= top && y < top + 84; });
+  if (!id || !tool) return;
+  state.squares[id] = tool === "Clear" ? "" : tool;
+  draw();
+};
+draw();
+</script>
+</body>
+</html>

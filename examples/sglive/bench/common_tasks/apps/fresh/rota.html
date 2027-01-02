@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour Clinic Front Desk Rota</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Harbour Clinic Front Desk Rota</b><span></span></header>
+<main>
+<table><thead><tr><th>Name</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="kit.js"></script>
+<script>
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const week = shifts => Object.fromEntries(shifts.split(" ").map((shift, i) => [DAYS[i], shift]));
+const state = {rota: {Amara: week("Early Early Off Late Late"), Tariq: week("Late Off Early Early Late"),
+  Wen: week("Off Late Late Late Early"), Bruno: week("Early Early Late Off Off")}};
+track(state);
+for (const [name, shifts] of Object.entries(state.rota)) {
+  find("rows").append(make("tr", {}, make("th", {textContent: name}), ...DAYS.map(day => {
+    const select = make("select", {id: `${name}-${day}`}, ...["Off", "Early", "Late"].map(shift => make("option", {textContent: shift})));
+    select.setAttribute("aria-label", `${name} ${day}`);
+    bind(select, shifts, day);
+    return make("td", {}, select);
+  })));
+}
+</script>
+</body>
+</html>

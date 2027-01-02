@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Room Planner: Study</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Room Planner: Study</b><span></span></header>
+<main>
+<p>Drag a piece of furniture to move it.</p>
+<canvas id="canvas" width="960" height="600"></canvas>
+</main>
+<script src="kit.js"></script>
+<script>
+const canvas = find("canvas"), pen = canvas.getContext("2d");
+const at = event => [Math.round(event.offsetX), Math.round(event.offsetY)];
+
+const SIZES = {desk: [160, 80, "Desk"], bed: [200, 130, "Bed"], bookshelf: [60, 170, "Bookshelf"], chair: [60, 60, "Chair"], plant: [54, 54, "Plant"]};
+const state = {centres: {desk: [180, 430], bed: [790, 180], bookshelf: [60, 180], chair: [420, 400], plant: [880, 520]}};
+track(state);
+let held = null;
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.font = "18px system-ui";
+  pen.textAlign = "center";
+  pen.fillStyle = "#8ec5e8";
+  pen.fillRect(360, 0, 240, 14);
+  pen.fillStyle = "#23201b";
+  pen.fillText("Window", 480, 34);
+  pen.fillStyle = "#b08458";
+  pen.fillRect(420, 586, 120, 14);
+  pen.fillStyle = "#23201b";
+  pen.fillText("Door", 480, 576);
+  for (const [id, [x, y]] of Object.entries(state.centres)) {
+    const [wide, high, label] = SIZES[id];
+    pen.fillStyle = "#e9dcc4";
+    pen.fillRect(x - wide / 2, y - high / 2, wide, high);
+    pen.strokeRect(x - wide / 2, y - high / 2, wide, high);
+    pen.fillStyle = "#23201b";
+    pen.fillText(label, x, y + 6);
+  }
+}
+canvas.onpointerdown = event => {
+  const [x, y] = at(event);
+  const id = Object.keys(state.centres).find(one => Math.abs(x - state.centres[one][0]) <= SIZES[one][0] / 2 && Math.abs(y - state.centres[one][1]) <= SIZES[one][1] / 2);
+  if (!id) return;
+  canvas.setPointerCapture(event.pointerId);
+  held = {id, x: x - state.centres[id][0], y: y - state.centres[id][1]};
+};
+canvas.onpointermove = event => {
+  if (!held) return;
+  const [x, y] = at(event);
+  state.centres[held.id] = [x - held.x, y - held.y];
+  draw();
+};
+canvas.onpointerup = () => { held = null; };
+draw();
+</script>
+</body>
+</html>

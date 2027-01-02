@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crumb & Co. Pantry</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Crumb & Co. Pantry</b><span></span></header>
+<main>
+<table><thead><tr><th>Ingredient</th><th>On hand</th><th>Minimum</th><th>Order quantity</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="kit.js"></script>
+<script>
+const PANTRY = [["Rye flour", 12, 20, "kg"], ["Butter", 15, 15, "kg"], ["Eggs", 90, 180, "pieces"], ["Sea salt", 9, 4, "kg"],
+  ["Dried yeast", 2, 5, "kg"], ["Honey", 11, 8, "jars"], ["Walnuts", 6, 7, "kg"]];
+const state = {orders: Object.fromEntries(PANTRY.map(([name]) => [name.replace(" ", "_"), ""]))};
+track(state);
+for (const [name, held, least, unit] of PANTRY) {
+  const input = make("input", {id: name.replace(" ", "_"), autocomplete: "off"});
+  input.setAttribute("aria-label", `Order quantity for ${name}`);
+  bind(input, state.orders, input.id);
+  find("rows").append(make("tr", {}, make("td", {textContent: name}), make("td", {textContent: `${held} ${unit}`}),
+    make("td", {textContent: `${least} ${unit}`}), make("td", {}, input)));
+}
+</script>
+</body>
+</html>

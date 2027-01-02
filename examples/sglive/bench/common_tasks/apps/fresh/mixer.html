@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>排练室调音台</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>排练室调音台</b><span></span></header>
+<main>
+<p>上下拖动推子调音量；点下面的方块静音或取消静音。</p>
+<canvas id="canvas" width="960" height="540"></canvas>
+</main>
+<script src="kit.js"></script>
+<script>
+const canvas = find("canvas"), pen = canvas.getContext("2d");
+const at = event => [Math.round(event.offsetX), Math.round(event.offsetY)];
+
+const CHANNELS = {vocal: "人声", guitar: "吉他", bass: "贝斯", drums: "鼓"};
+const state = {levels: {vocal: 45, guitar: 60, bass: 55, drums: 70}, muted: {vocal: false, guitar: false, bass: false, drums: false}};
+track(state);
+const ids = Object.keys(CHANNELS), TOP = 60, HEIGHT = 360;
+const across = number => 180 + number * 200;
+let held = null;
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.textAlign = "center";
+  pen.font = "20px system-ui";
+  ids.forEach((id, number) => {
+    const x = across(number), y = TOP + HEIGHT * (1 - state.levels[id] / 100);
+    pen.fillStyle = "#c9c0b0";
+    pen.fillRect(x - 4, TOP, 8, HEIGHT);
+    for (let mark = 0; mark <= 100; mark += 20) {
+      pen.fillStyle = "#6d665a";
+      pen.fillText(mark, x - 60, TOP + HEIGHT * (1 - mark / 100) + 7);
+    }
+    pen.fillStyle = "#2f4b3c";
+    pen.fillRect(x - 34, y - 14, 68, 28);
+    pen.fillStyle = "#23201b";
+    pen.fillText(`${CHANNELS[id]} ${state.levels[id]}`, x, 36);
+    pen.fillStyle = state.muted[id] ? "#e0605a" : "#efe8da";
+    pen.fillRect(x - 50, 450, 100, 46);
+    pen.strokeRect(x - 50, 450, 100, 46);
+    pen.fillStyle = "#23201b";
+    pen.fillText(state.muted[id] ? "已静音" : "静音", x, 480);
+  });
+}
+function slide(y) {
+  state.levels[held] = Math.round(Math.min(Math.max(1 - (y - TOP) / HEIGHT, 0), 1) * 100);
+  draw();
+}
+canvas.onpointerdown = event => {
+  const [x, y] = at(event);
+  const number = ids.findIndex((_, one) => Math.abs(x - across(one)) <= 50);
+  if (number < 0) return;
+  if (y >= 450 && y <= 496) {
+    state.muted[ids[number]] = !state.muted[ids[number]];
+    draw();
+  } else if (Math.abs(y - (TOP + HEIGHT * (1 - state.levels[ids[number]] / 100))) <= 16) {
+    held = ids[number];
+    canvas.setPointerCapture(event.pointerId);
+  }
+};
+canvas.onpointermove = event => { if (held) slide(at(event)[1]); };
+canvas.onpointerup = () => { held = null; };
+draw();
+</script>
+</body>
+</html>

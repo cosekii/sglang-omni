@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiln Room: Tuesday Wheel Class</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Kiln Room: Tuesday Wheel Class</b><span></span></header>
+<main>
+<div class="cols">
+  <div class="card"><h2>In the class (6 places)</h2><ul id="enrolled"></ul></div>
+  <div><div class="card"><h2>Waitlist, in order of arrival</h2><ul id="waitlist"></ul></div>
+  <div class="card"><h2>Dropped out</h2><ul id="dropped"></ul></div></div>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const state = {enrolled: ["Ines Dorsey", "Marcus Bell", "Ines Duarte", "Yuki Tanabe", "Omar Haddad", "Greta Lind"],
+  waitlist: ["Felix Aubert", "Nadia Petrov", "Sam Okoro"], dropped: []};
+track(state);
+function row(name, label, action) {
+  const parts = [make("span", {textContent: name})];
+  if (label) parts.push(make("button", {textContent: label, onclick: () => { action(); draw(); }}));
+  return make("li", {}, ...parts);
+}
+function draw() {
+  find("enrolled").replaceChildren(...state.enrolled.map(name => row(name, "Drop out", () => {
+    state.enrolled = state.enrolled.filter(one => one !== name);
+    state.dropped = [...state.dropped, name];
+  })));
+  find("waitlist").replaceChildren(...state.waitlist.map(name => row(name, "Give a place", () => {
+    if (state.enrolled.length >= 6) return;
+    state.waitlist = state.waitlist.filter(one => one !== name);
+    state.enrolled = [...state.enrolled, name];
+  })));
+  find("dropped").replaceChildren(...state.dropped.map(name => row(name)));
+}
+draw();
+</script>
+</body>
+</html>

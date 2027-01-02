@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page editor</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  #tools { display: flex; gap: 8px; margin-bottom: 14px; }
+  #panel { display: flex; align-items: end; gap: 10px; }
+  #panel label { flex: 1; margin: 0; }
+  #panel[hidden] { display: none; }
+  #paper { min-height: 460px; padding: 24px 60px; }
+  #paper > * { min-height: 32px; margin: 0; padding: 3px 0; font-size: 18px; outline: 0; }
+  #paper > h2 { margin-top: 10px; font-size: 22px; }
+  #paper > div { display: list-item; list-style: disc; margin-left: 24px; }
+</style>
+</head>
+<body>
+<header><b id="title"></b></header>
+<main>
+  <div id="tools"></div>
+  <div id="panel" class="card" hidden><label><span id="address-label"></span><input id="address" autocomplete="off"></label><button id="apply" class="main"></button></div>
+  <div id="paper" class="card"></div>
+</main>
+<script src="kit.js"></script>
+<script src="compose.js"></script>
+</body>
+</html>

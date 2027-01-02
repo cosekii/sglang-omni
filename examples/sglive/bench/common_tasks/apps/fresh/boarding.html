@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy Paws Boarding</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Happy Paws Boarding</b><span></span></header>
+<main>
+<div class="cols">
+  <div class="card"><h2>New stay</h2>
+    <label>Dog's name<input id="dog" autocomplete="off"></label>
+    <label>Size<select id="size"><option value="">Choose a size</option><option>Small</option><option>Medium</option><option>Large</option></select></label>
+    <label>Nights<input id="nights" autocomplete="off"></label>
+    <label><input type="checkbox" id="medication"> Needs medication</label>
+    <label>Notes<textarea id="notes"></textarea></label>
+    <button class="main" id="save">Save stay</button>
+  </div>
+  <div class="card"><h2>Booked stays</h2><ul id="stays"></ul></div>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const blank = () => ({dog: "", size: "", nights: "", medication: false, notes: ""});
+const state = {stays: {s1: {dog: "Pretzel", size: "Small", nights: "2", medication: false, notes: ""},
+  s2: {dog: "Juniper", size: "Large", nights: "5", medication: true, notes: "Eats twice a day"}}, form: blank()};
+track(state);
+const controls = Object.keys(state.form);
+function draw() {
+  find("stays").replaceChildren(...Object.values(state.stays).map(stay =>
+    make("li", {}, make("span", {textContent: `${stay.dog} · ${stay.size} · ${stay.nights} nights${stay.medication ? " · medication" : ""}`}))));
+}
+for (const name of controls) bind(find(name), state.form, name);
+find("save").onclick = () => {
+  if (!state.form.dog || !state.form.size || !state.form.nights) return;
+  state.stays[`s${Object.keys(state.stays).length + 1}`] = {...state.form};
+  Object.assign(state.form, blank());
+  for (const name of controls) find(name)[name === "medication" ? "checked" : "value"] = state.form[name];
+  draw();
+};
+draw();
+</script>
+</body>
+</html>

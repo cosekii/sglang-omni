@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>健身房晚间课程</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>健身房晚间课程</b></header>
+<main>
+<table><thead><tr><th>时间</th><th>课程</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="kit.js"></script>
+<script>
+const CLASSES = [["tue_yoga", "周二 19:00", "瑜伽"], ["tue_pilates", "周二 20:00", "普拉提"], ["wed_spin", "周三 19:00", "动感单车"],
+  ["thu_yoga", "周四 19:00", "瑜伽"], ["thu_pilates", "周四 20:00", "普拉提"], ["fri_box", "周五 19:00", "搏击操"]];
+const state = {classes: Object.fromEntries(CLASSES.map(([id]) => [id, "未报名"]))};
+track(state);
+for (const [id, time, name] of CLASSES) {
+  const button = make("button", {id, textContent: "报名"});
+  button.setAttribute("aria-pressed", false);
+  button.onclick = () => {
+    const joined = state.classes[id] === "未报名";
+    state.classes[id] = joined ? "已报名" : "未报名";
+    button.setAttribute("aria-pressed", joined);
+    button.textContent = joined ? "取消报名" : "报名";
+  };
+  find("rows").append(make("tr", {}, make("td", {textContent: time}), make("td", {textContent: name}), make("td", {}, button)));
+}
+</script>
+</body>
+</html>

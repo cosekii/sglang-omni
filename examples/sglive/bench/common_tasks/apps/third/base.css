@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; background: #f6f3ee; color: #23201b; }
+header { display: flex; align-items: center; gap: 16px; height: 58px; padding: 0 28px; background: #2f4b3c; color: #fff; }
+header b { font-size: 20px; }
+header span { margin-left: auto; opacity: .85; }
+main { max-width: 1120px; margin: 22px auto; padding: 0 20px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+.card { padding: 18px 22px; background: #fff; border: 1px solid #ded7cb; border-radius: 10px; margin-bottom: 16px; }
+h2 { margin: 0 0 10px; font-size: 18px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: 8px 12px; border: 1px solid #ded7cb; text-align: left; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #eee8de; }
+li > span:first-child { flex: 1; }
+button { font: inherit; padding: 6px 16px; border: 1px solid #b9b0a1; border-radius: 7px; background: #fff; color: inherit; cursor: pointer; }
+button.main { background: #2f4b3c; border-color: #2f4b3c; color: #fff; }
+button[aria-pressed=true] { background: #dcebe0; border-color: #2f4b3c; }
+input:not([type=checkbox], [type=radio]), select, textarea { width: 100%; padding: 7px 10px; font: inherit; border: 1px solid #b9b0a1; border-radius: 7px; background: #fff; }
+label { display: block; margin-bottom: 10px; }
+canvas { display: block; margin: 0 auto; background: #fff; border: 1px solid #ded7cb; touch-action: none; user-select: none; }

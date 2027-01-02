@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>快递上门取件</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>快递上门取件</b><span></span></header>
+<main>
+<div class="cols">
+  <div class="card">
+    <label>取件时间<select id="slot"><option>今天下午</option><option>明天上午</option><option>明天下午</option><option>后天上午</option><option>后天下午</option></select></label>
+    <label>取件地址<select id="address"><option>家里</option><option>公司</option><option>代收点</option></select></label>
+    <label>包裹大小<select id="size"><option>小件</option><option>中件</option><option>大件</option></select></label>
+    <button class="main" id="save">保存预约信息</button>
+  </div>
+  <div class="card"><h2>当前取件安排</h2><p id="current"></p></div>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const first = {slot: "今天下午", address: "家里", size: "中件"};
+const state = {form: {...first}, saved: {...first}};
+track(state);
+const draw = () => { find("current").textContent = `${state.saved.slot} · ${state.saved.address} · ${state.saved.size}`; };
+for (const name in first) bind(find(name), state.form, name);
+find("save").onclick = () => { state.saved = {...state.form}; draw(); };
+draw();
+</script>
+</body>
+</html>

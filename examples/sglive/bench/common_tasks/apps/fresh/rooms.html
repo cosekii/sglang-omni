@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Community Centre Rooms, Thursday</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>Community Centre Rooms, Thursday</b><span></span></header>
+<main>
+<p>Click a free slot to hold it in your name; click your own slot to release it.</p>
+<table><thead><tr id="hours"><th>Room</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script src="kit.js"></script>
+<script>
+const HOURS = ["13:00", "14:00", "15:00", "16:00"], ROOMS = {cedar: "Cedar room", birch: "Birch room", maple: "Maple room"};
+const TAKEN = ["cedar_13", "birch_14", "maple_15", "maple_16"];
+const state = {slots: {}};
+for (const room in ROOMS) for (const hour of HOURS) state.slots[`${room}_${hour.slice(0, 2)}`] = TAKEN.includes(`${room}_${hour.slice(0, 2)}`) ? "Taken" : "Free";
+track(state);
+find("hours").append(...HOURS.map(hour => make("th", {textContent: hour})));
+for (const [room, label] of Object.entries(ROOMS)) {
+  find("rows").append(make("tr", {}, make("th", {textContent: label}), ...HOURS.map(hour => {
+    const id = `${room}_${hour.slice(0, 2)}`;
+    const button = make("button", {id, textContent: state.slots[id], disabled: state.slots[id] === "Taken", onclick: () => {
+      state.slots[id] = state.slots[id] === "Free" ? "Yours" : "Free";
+      button.textContent = state.slots[id];
+      button.setAttribute("aria-pressed", state.slots[id] === "Yours");
+    }});
+    button.setAttribute("aria-label", `${label} ${hour} ${state.slots[id]}`);
+    button.addEventListener("click", () => button.setAttribute("aria-label", `${label} ${hour} ${state.slots[id]}`));
+    return make("td", {}, button);
+  })));
+}
+</script>
+</body>
+</html>

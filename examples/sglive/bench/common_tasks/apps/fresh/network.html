@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>家里的网络接线图</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>家里的网络接线图</b><span></span></header>
+<main>
+<p>从一个设备拖到另一个设备，就接上一根网线；再拖一次同样的两端会拔掉它。</p>
+<canvas id="canvas" width="960" height="540"></canvas>
+</main>
+<script src="kit.js"></script>
+<script>
+const canvas = find("canvas"), pen = canvas.getContext("2d");
+const at = event => [Math.round(event.offsetX), Math.round(event.offsetY)];
+
+const DEVICES = {router: [480, 270, "路由器"], computer: [160, 100, "电脑"], printer: [800, 100, "打印机"], television: [160, 440, "电视"], speaker: [800, 440, "音箱"]};
+const state = {cables: ["computer-router"]};
+track(state);
+let start = null;
+const hit = (x, y) => Object.keys(DEVICES).find(id => Math.abs(x - DEVICES[id][0]) <= 75 && Math.abs(y - DEVICES[id][1]) <= 40);
+function draw() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  pen.lineWidth = 3;
+  for (const cable of state.cables) {
+    const [from, to] = cable.split("-");
+    pen.beginPath();
+    pen.moveTo(DEVICES[from][0], DEVICES[from][1]);
+    pen.lineTo(DEVICES[to][0], DEVICES[to][1]);
+    pen.stroke();
+  }
+  pen.font = "20px system-ui";
+  pen.textAlign = "center";
+  for (const [x, y, label] of Object.values(DEVICES)) {
+    pen.fillStyle = "#dcebe0";
+    pen.fillRect(x - 75, y - 40, 150, 80);
+    pen.strokeRect(x - 75, y - 40, 150, 80);
+    pen.fillStyle = "#23201b";
+    pen.fillText(label, x, y + 7);
+  }
+}
+canvas.onpointerdown = event => { start = hit(...at(event)); canvas.setPointerCapture(event.pointerId); };
+canvas.onpointerup = event => {
+  const end = hit(...at(event));
+  if (start && end && start !== end) {
+    const cable = [start, end].sort().join("-");
+    state.cables = state.cables.includes(cable) ? state.cables.filter(one => one !== cable) : [...state.cables, cable].sort();
+    draw();
+  }
+  start = null;
+};
+draw();
+</script>
+</body>
+</html>

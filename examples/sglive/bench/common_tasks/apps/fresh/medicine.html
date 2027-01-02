@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>家庭药箱</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>家庭药箱</b><span>今天：2026年9月15日</span></header>
+<main>
+<div class="card"><table><thead><tr><th>药品</th><th>数量</th><th>有效期至</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card"><h2>添加物品</h2>
+  <label>名称<input id="name" autocomplete="off"></label>
+  <label>数量<input id="count" autocomplete="off"></label>
+  <button class="main" id="add">放进药箱</button>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const box = (name, count, until) => ({name, count, until});
+const state = {boxes: {m1: box("布洛芬", "1", "2027年5月"), m2: box("感冒灵颗粒", "2", "2026年3月"), m3: box("碘伏棉签", "1", "2026年11月"),
+  m4: box("藿香正气水", "1", "2025年8月"), m5: box("退热贴", "4", "2028年1月")}, form: {name: "", count: ""}};
+track(state);
+let added = 5;
+function draw() {
+  find("rows").replaceChildren(...Object.entries(state.boxes).map(([id, one]) => make("tr", {},
+    make("td", {textContent: one.name}), make("td", {textContent: one.count}), make("td", {textContent: one.until || "未填"}),
+    make("td", {}, make("button", {textContent: "清掉", onclick: () => { delete state.boxes[id]; draw(); }})))));
+}
+for (const name of ["name", "count"]) bind(find(name), state.form, name);
+find("add").onclick = () => {
+  if (!state.form.name) return;
+  state.boxes[`m${++added}`] = box(state.form.name, state.form.count, "");
+  state.form.name = state.form.count = find("name").value = find("count").value = "";
+  draw();
+};
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>本周待办</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>本周待办</b></header>
+<main>
+<div class="card"><ul id="list"></ul>
+<div class="cols"><input id="item" autocomplete="off" placeholder="新事项"><div><button id="add" class="main">添加</button></div></div>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const state = {items: ["取快递", "取干洗的衣服", "还邻居的梯子", "退图书馆的书", "交电费", "预约体检"].map(text => ({text, done: false})), draft: ""};
+track(state);
+bind(find("item"), state, "draft");
+function show(one) {
+  const box = make("input", {type: "checkbox"});
+  box.setAttribute("aria-label", `完成${one.text}`);
+  box.onchange = () => { one.done = box.checked; };
+  const remove = make("button", {textContent: "移除"});
+  const row = make("li", {}, make("span", {textContent: one.text}), box, remove);
+  remove.onclick = () => { state.items.splice(state.items.indexOf(one), 1); row.remove(); };
+  find("list").append(row);
+}
+state.items.forEach(show);
+find("add").onclick = () => {
+  const text = state.draft.trim();
+  if (!text) return;
+  const one = {text, done: false};
+  state.items.push(one);
+  show(one);
+  find("item").value = state.draft = "";
+};
+</script>
+</body>
+</html>

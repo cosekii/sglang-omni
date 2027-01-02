@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>活动中心器材借用</title>
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<header><b>活动中心器材借用</b></header>
+<main>
+<div class="cols">
+<div class="card"><h2>新的申请</h2>
+<label>借用人<input id="name" autocomplete="off"></label>
+<label>器材<select id="device"><option value="">请选择</option><option>摄像机</option><option>投影仪</option><option>三脚架</option><option>无线麦克风</option></select></label>
+<label>归还日<select id="due"><option value="">请选择</option><option>周三</option><option>周四</option><option>周五</option></select></label>
+<label><input id="cable" type="checkbox"> 需要HDMI线</label>
+<label>用途<textarea id="purpose" rows="2"></textarea></label>
+<button id="submit" class="main">提交申请</button>
+</div>
+<div class="card"><h2>已有申请</h2><ul id="list"></ul></div>
+</div>
+</main>
+<script src="kit.js"></script>
+<script>
+const state = {form: {name: "", device: "", due: "", cable: false, purpose: ""},
+  requests: {r1: {name: "周启航", device: "三脚架", due: "周三"}, r2: {name: "林晓文", device: "投影仪", due: "周四"}}};
+track(state);
+for (const name in state.form) bind(find(name), state.form, name);
+const show = one => find("list").append(make("li", {}, make("span", {textContent: `${one.name}：${one.device}，${one.due}归还`})));
+Object.values(state.requests).forEach(show);
+find("submit").onclick = () => {
+  const one = {...state.form};
+  if (!one.name.trim() || !one.device || !one.due) return;
+  state.requests[`r${Object.keys(state.requests).length + 1}`] = one;
+  show(one);
+  for (const name in state.form) {
+    state.form[name] = name === "cable" ? false : "";
+    find(name)[name === "cable" ? "checked" : "value"] = state.form[name];
+  }
+};
+</script>
+</body>
+</html>
